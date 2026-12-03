@@ -42,13 +42,13 @@ Engine::Engine() {
     );
 
     // triangle = new Triangle();
-    // triangle_fan = new Triangle_Fan();
+    cube = new Cube();
 }
 
 Engine::~Engine() {
     
     // delete triangle;
-    // delete triangle_fan;
+    delete cube;
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -65,7 +65,7 @@ void Engine::run() {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glUseProgram(shader);
         updateProjection();
-        draw(deltaTime); //completely useless but clean... er... maybe?
+        draw(deltaTime);
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -73,10 +73,9 @@ void Engine::run() {
 
 void Engine::draw(float dt) {
     // triangle->update(dt);
-    // triangle_fan->update(dt);
+    cube->update(dt);
     // triangle->draw(shader);
-    // triangle_fan->draw(shader);
-
+    cube->draw(shader);
 }
 
 void Engine::updateProjection() {

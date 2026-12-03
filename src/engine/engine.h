@@ -1,14 +1,14 @@
 #pragma once
 #include "config.h"
 #include "objects/triangle.h"
-#include "objects/triangle_fan.h"
 #include "objects/polygon.h"
+#include "objects/cube.h"
 #include "engine/shader.h"
 
 struct Engine {
     GLFWwindow* window;
-    // Triangle* triangle;
-    // Triangle_Fan* triangle_fan;
+    Triangle* triangle;
+    Cube* cube;
     // Circle* circle1;
     // Circle* circle2;
 
