@@ -16,6 +16,9 @@ struct Engine {
     glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
     glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
+    glm::vec3 lightPos = glm::vec3(2.0f, 2.0f, 2.0f);
+    glm::vec3 lightColor = glm::vec3(1.0f, 1.0f, 1.0f);
+
     int WIDTH = 800;
     int HEIGHT = 600;
     unsigned int shader;
@@ -27,4 +30,5 @@ struct Engine {
     void run();
     void draw(float dt);
     void updateProjection();
+    void updateLight();
 };

@@ -14,7 +14,7 @@ add_executable(
     src/engine/mesh.cpp 
     src/objects/object.cpp
     src/objects/triangle.cpp
-    src/objects/triangle_fan.cpp
+    src/objects/cube.cpp
     src/objects/polygon.cpp
     )
 target_include_directories(2d_window PRIVATE src)

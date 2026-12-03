@@ -1,8 +1,18 @@
 #version 330 core
 
 in vec4 fragmentColor;
+in vec3 fragNormal;
+in vec3 fragPos;
+
+uniform vec3 lightPos;
+uniform vec3 lightColor;
+
 out vec4 screenColor;
 
 void main() {
-    screenColor = fragmentColor;
+    vec3 N = normalize(fragNormal);
+    vec3 L = normalize(lightPos - fragPos);
+    float diff = 0.5 * dot(N, L) + 0.5;
+    vec3 light = diff * lightColor;
+    screenColor = vec4(light * fragmentColor.rgb, fragmentColor.a);
 }

@@ -12,6 +12,9 @@ std::vector<float> Polygon::defVertices(float x, float y, float z, float radius,
     vertices.push_back(1.0f);
     vertices.push_back(1.0f);
     vertices.push_back(1.0f);
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f);
+    vertices.push_back(1.0f);
 
     for(int i = 0; i <= edges; i += 1) {
         
@@ -25,6 +28,9 @@ std::vector<float> Polygon::defVertices(float x, float y, float z, float radius,
         vertices.push_back(1.0f);
         vertices.push_back(1.0f);
         vertices.push_back(1.0f);
+        vertices.push_back(1.0f);
+        vertices.push_back(0.0f);
+        vertices.push_back(0.0f);
         vertices.push_back(1.0f);
     }
 
