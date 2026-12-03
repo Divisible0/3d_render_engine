@@ -1,3 +1,3 @@
-# 2d OpenGL window in c++
+# 3d Render Engine
 
-Template for a simple 2d openGL engine in c++
+A simple 3d render engine in C++ using OpenGL.
