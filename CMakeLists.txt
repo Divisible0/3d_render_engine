@@ -16,6 +16,7 @@ add_executable(
     src/objects/triangle.cpp
     src/objects/cube.cpp
     src/objects/polygon.cpp
+    src/objects/tree.cpp
     src/cli/cli.cpp
     )
 target_include_directories(3d_render_engine PRIVATE src)

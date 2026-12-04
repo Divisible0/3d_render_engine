@@ -42,13 +42,15 @@ Engine::Engine() {
     );
 
     // triangle = new Triangle();
-    cube = new Cube();
+    // cube = new Cube();
+    tree = new Tree();
 }
 
 Engine::~Engine() {
     
     // delete triangle;
-    delete cube;
+    // delete cube;
+    delete tree;
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -74,9 +76,11 @@ void Engine::run() {
 
 void Engine::draw(float dt) {
     // triangle->update(dt);
-    cube->update(dt);
+    // cube->update(dt);
+    tree->update(dt);
     // triangle->draw(shader);
-    cube->draw(shader);
+    // cube->draw(shader);
+    tree->draw(shader);
 }
 
 void Engine::updateProjection() {

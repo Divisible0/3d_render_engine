@@ -3,12 +3,14 @@
 #include "objects/triangle.h"
 #include "objects/polygon.h"
 #include "objects/cube.h"
+#include "objects/tree.h"
 #include "engine/shader.h"
 
 struct Engine {
     GLFWwindow* window;
     Triangle* triangle;
     Cube* cube;
+    Tree* tree;
     // Circle* circle1;
     // Circle* circle2;
 
