@@ -1,7 +1,7 @@
 #pragma once
+#include <glm/glm.hpp>
 
 struct Cli {
-    Cli();
-    ~Cli();
+    glm::vec3* cameraPos;
     void run();
 };

@@ -1,3 +1,4 @@
+#include <thread>
 #include "config.h"
 #include "engine/engine.h"
 #include "cli/cli.h"
@@ -6,7 +7,8 @@
 int main(){
     Engine engine;
     Cli cli;
-    cli.run();
+    cli.cameraPos = &engine.cameraPos;
+    std::thread(&Cli::run, &cli).detach();
     engine.run();
     return 0;
 }
