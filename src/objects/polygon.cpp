@@ -3,18 +3,8 @@
 
 std::vector<float> Polygon::defVertices(float x, float y, float z, float radius, int edges) {
 
-    std::vector<float> vertices = {}; //origin
-
-    vertices.push_back(x);
-    vertices.push_back(y);
-    vertices.push_back(z);
-    vertices.push_back(1.0f);
-    vertices.push_back(1.0f);
-    vertices.push_back(1.0f);
-    vertices.push_back(1.0f);
-    vertices.push_back(0.0f);
-    vertices.push_back(0.0f);
-    vertices.push_back(1.0f);
+    std::vector<float> vertices = {};
+    vertices.insert(vertices.end(), {x, y, z, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f});
 
     for(int i = 0; i <= edges; i += 1) {
         
@@ -22,16 +12,7 @@ std::vector<float> Polygon::defVertices(float x, float y, float z, float radius,
         float ex = radius * cos(theta);
         float ey = radius * sin(theta);
 
-        vertices.push_back(ex);
-        vertices.push_back(ey);
-        vertices.push_back(0.0f);
-        vertices.push_back(1.0f);
-        vertices.push_back(1.0f);
-        vertices.push_back(1.0f);
-        vertices.push_back(1.0f);
-        vertices.push_back(0.0f);
-        vertices.push_back(0.0f);
-        vertices.push_back(1.0f);
+        vertices.insert(vertices.end(), {ex, ey, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f});
     }
 
     return vertices;
