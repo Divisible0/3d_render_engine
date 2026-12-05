@@ -15,6 +15,7 @@ add_executable(
     src/engine/objloader.cpp
     src/objects/object.cpp
     src/objects/tree.cpp
+    src/objects/oak_tree.cpp
     src/objects/car.cpp
     src/cli/cli.cpp
     )

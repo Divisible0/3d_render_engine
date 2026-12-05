@@ -41,13 +41,15 @@ Engine::Engine() {
         "../shaders/fragment.txt"
     );
 
-    tree = new Tree();
-    car = new Car();
+    // tree = new Tree();
+    // car = new Car();
+    oak_tree = new OakTree();
 }
 
 Engine::~Engine() {
-    delete tree;
-    delete car;
+    // delete tree;
+    // delete car;
+    delete oak_tree;
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -72,10 +74,12 @@ void Engine::run() {
 }
 
 void Engine::draw(float dt) {
-    tree->update(dt);
-    tree->draw(shader);
-    car->update(dt);
-    car->draw(shader);
+    oak_tree -> update(dt);
+    // tree->update(dt);
+    // tree->draw(shader);
+    // car->update(dt);
+    oak_tree -> draw(shader);
+    // car->draw(shader);
 }
 
 void Engine::updateProjection() {
