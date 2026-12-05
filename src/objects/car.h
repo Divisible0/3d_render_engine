@@ -2,8 +2,8 @@
 #include "config.h"
 #include "objects/object.h"
 
-
-struct Triangle : Object {
-    Triangle();
+struct Car : Object {
+    float rotationSpeed = 30.0f;
+    Car();
     void update(float dt) override;
 };

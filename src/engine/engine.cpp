@@ -41,16 +41,13 @@ Engine::Engine() {
         "../shaders/fragment.txt"
     );
 
-    // triangle = new Triangle();
-    // cube = new Cube();
     tree = new Tree();
+    car = new Car();
 }
 
 Engine::~Engine() {
-    
-    // delete triangle;
-    // delete cube;
     delete tree;
+    delete car;
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -75,12 +72,10 @@ void Engine::run() {
 }
 
 void Engine::draw(float dt) {
-    // triangle->update(dt);
-    // cube->update(dt);
     tree->update(dt);
-    // triangle->draw(shader);
-    // cube->draw(shader);
     tree->draw(shader);
+    car->update(dt);
+    car->draw(shader);
 }
 
 void Engine::updateProjection() {

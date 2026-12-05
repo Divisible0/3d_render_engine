@@ -1,6 +1,6 @@
 #include "objects/tree.h"
 
-Tree::Tree() : Object({
+static std::vector<float> vertices = {
      0.090f, -0.500f,  0.000f,  0.450f,  0.280f,  0.120f,  1.000f,  0.806f,  0.088f,  0.585f,
     -0.009f,  0.080f,  0.049f,  0.450f,  0.280f,  0.120f,  1.000f,  0.806f,  0.088f,  0.585f,
      0.028f, -0.500f,  0.086f,  0.450f,  0.280f,  0.120f,  1.000f,  0.806f,  0.088f,  0.585f,
@@ -91,8 +91,17 @@ Tree::Tree() : Object({
      0.296f,  0.300f,  0.183f,  0.220f,  0.580f,  0.180f,  1.000f,  0.900f,  0.428f, -0.085f,
      0.263f,  0.300f, -0.163f,  0.220f,  0.580f,  0.180f,  1.000f,  0.900f,  0.428f, -0.085f,
      0.169f,  0.532f,  0.000f,  0.220f,  0.580f,  0.180f,  1.000f,  0.900f,  0.428f, -0.085f
-}) {}
+};
+
+Tree::Tree() : Object(vertices) {
+    setPosition(0.0f, 0.0f, 0.0f);
+}
 
 void Tree::update(float dt) {
+    double t = glfwGetTime();
+    float wave = 0.25f * sin(t);
+
     rotate(0.0f, rotationSpeed * dt, 0.0f);
+    setPosition(0.0f, wave, 0.0f);
+    setScale(1.0f + wave, 1.0f + wave, 1.0f + wave);
 }
