@@ -1,11 +1,41 @@
 #include "engine/objloader.h"
+#include <unordered_map>
+
+static std::unordered_map<std::string, glm::vec3> loadMaterials(const std::string& path) {
+    std::ifstream file(ROOT_DIR + path);
+
+    std::unordered_map<std::string, glm::vec3> materials;
+    std::string name;
+
+    std::string line;
+    while (std::getline(file, line)) {
+        std::istringstream stream(line);
+        std::string type;
+        stream >> type;
+
+        if (type == "newmtl") {
+            stream >> name;
+        }
+        else if (type == "Kd") {
+            glm::vec3 color;
+            stream >> color.r >> color.g >> color.b;
+            materials[name] = color;
+        }
+    }
+
+    return materials;
+}
 
 std::vector<float> loadObject(const std::string& path) {
     std::ifstream file(ROOT_DIR + path);
+    std::string folder = path.substr(0, path.rfind('/') + 1);
 
     std::vector<glm::vec3> positions;
     std::vector<glm::vec3> normals;
     std::vector<float> vertices;
+
+    std::unordered_map<std::string, glm::vec3> materials;
+    glm::vec3 color = glm::vec3(1.0f);
 
     std::string line;
     while (std::getline(file, line)) {
@@ -23,6 +53,16 @@ std::vector<float> loadObject(const std::string& path) {
             stream >> n.x >> n.y >> n.z;
             normals.push_back(n);
         }
+        else if (type == "mtllib") {
+            std::string name;
+            stream >> name;
+            materials = loadMaterials(folder + name);
+        }
+        else if (type == "usemtl") {
+            std::string name;
+            stream >> name;
+            color = materials[name];
+        }
         else if (type == "f") {
             for (int i = 0; i < 3; i++) {
                 std::string corner;
@@ -34,7 +74,7 @@ std::vector<float> loadObject(const std::string& path) {
                 glm::vec3 p = positions[positionIndex];
                 glm::vec3 n = normals[normalIndex];
 
-                vertices.insert(vertices.end(), {p.x, p.y, p.z, 1.0f, 1.0f, 1.0f, 1.0f, n.x, n.y, n.z});
+                vertices.insert(vertices.end(), {p.x, p.y, p.z, color.r, color.g, color.b, 1.0f, n.x, n.y, n.z});
             }
         }
     }
