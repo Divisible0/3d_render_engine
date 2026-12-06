@@ -19,6 +19,10 @@ void Cli::run() {
             *cameraPos = glm::vec3(x, y, z);
         }
 
+        if (std::sscanf(line.c_str(), "camFront(%f, %f, %f)", &x, &y, &z) == 3) {
+            *cameraFront = glm::vec3(x, y, z);
+        }
+
         if (std::sscanf(line.c_str(), "lightPos(%f, %f, %f)", &x, &y, &z) == 3) {
             *lightPos = glm::vec3(x, y, z);
         } 
@@ -26,11 +30,5 @@ void Cli::run() {
         if (std::sscanf(line.c_str(), "lightColor(%f, %f, %f)", &r, &g, &b) == 3) {
             *lightColor = glm::vec3(r, g, b);
         }
-        
-        else {
-            std::cout << "Invalid Arguments" << std::endl;
-        }
-
-
     }
 }

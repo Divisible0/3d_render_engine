@@ -1,18 +1,14 @@
 #pragma once
 #include "config.h"
-#include "objects/tree.h"
-#include "objects/car.h"
-#include "objects/oak_tree.h"
+#include "objects/oak.h"
 #include "engine/shader.h"
 
 struct Engine {
     GLFWwindow* window;
-    Tree* tree;
-    Car* car;
-    OakTree* oak_tree;
+    Oak* oak;
 
     glm::vec3 cameraPos = glm::vec3(0.5f, 0.5f, 3.0f);
-    glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+    glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
     glm::vec3 lightPos = glm::vec3(2.0f, 2.0f, 2.0f);

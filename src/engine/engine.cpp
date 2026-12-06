@@ -41,15 +41,11 @@ Engine::Engine() {
         "../shaders/fragment.txt"
     );
 
-    // tree = new Tree();
-    // car = new Car();
-    oak_tree = new OakTree();
+    oak = new Oak();
 }
 
 Engine::~Engine() {
-    // delete tree;
-    // delete car;
-    delete oak_tree;
+    delete oak;
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -74,12 +70,9 @@ void Engine::run() {
 }
 
 void Engine::draw(float dt) {
-    oak_tree -> update(dt);
-    // tree->update(dt);
-    // tree->draw(shader);
-    // car->update(dt);
-    oak_tree -> draw(shader);
-    // car->draw(shader);
+    oak -> update(dt);
+    oak -> draw(shader);
+
 }
 
 void Engine::updateProjection() {
@@ -91,7 +84,7 @@ void Engine::updateProjection() {
     glViewport(0, 0, width, height);
     float aspectRatio = (float)width / (float)height;
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
-    glm::mat4 view = glm::lookAt(cameraPos, glm::vec3(0.0f, 0.0f, 0.0f), cameraUp);
+    glm::mat4 view = glm::lookAt(cameraPos, cameraFront, cameraUp);
     glUniformMatrix4fv(glGetUniformLocation(shader, "view"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(glGetUniformLocation(shader, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 }

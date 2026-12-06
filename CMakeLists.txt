@@ -13,10 +13,8 @@ add_executable(
     src/engine/shader.cpp 
     src/engine/mesh.cpp
     src/engine/objloader.cpp
-    src/objects/object.cpp
-    src/objects/tree.cpp
-    src/objects/oak_tree.cpp
-    src/objects/car.cpp
+    src/engine/object.cpp
+    src/objects/oak.cpp
     src/cli/cli.cpp
     )
 target_include_directories(3d_render_engine PRIVATE src)
