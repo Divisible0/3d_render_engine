@@ -15,6 +15,7 @@ add_executable(
     src/engine/objloader.cpp
     src/engine/object.cpp
     src/objects/oak.cpp
+    src/objects/sls.cpp
     src/cli/cli.cpp
     )
 target_include_directories(3d_render_engine PRIVATE src)

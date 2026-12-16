@@ -41,11 +41,13 @@ Engine::Engine() {
         "../shaders/fragment.txt"
     );
 
-    oak = new Oak();
+    // oak = new Oak();
+    sls = new SLS();
 }
 
 Engine::~Engine() {
-    delete oak;
+    // delete oak;
+    delete sls;
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -70,8 +72,10 @@ void Engine::run() {
 }
 
 void Engine::draw(float dt) {
-    oak -> update(dt);
-    oak -> draw(shader);
+    // oak -> update(dt);
+    sls -> update(dt);
+    // oak -> draw(shader);
+    sls -> draw(shader);
 
 }
 
