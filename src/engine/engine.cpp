@@ -37,17 +37,26 @@ Engine::Engine() {
     }
 
     glEnable(GL_DEPTH_TEST);
-    glClearColor(0.05f, 0.05f, 0.05f, 1.0f);
+    glClearColor(0.247f, 0.247f, 0.247f, 1.0f);
 
     shader = make_shader(
         ROOT_DIR "shaders/vertex.txt",
         ROOT_DIR "shaders/fragment.txt"
     );
+
+    gridShader = make_shader(
+        ROOT_DIR "shaders/vertex.txt",
+        ROOT_DIR "shaders/grid_fragment.txt"
+    );
+
+    grid = std::make_unique<Grid>();
 }
 
 Engine::~Engine() {
+    grid.reset();
     objects.clear();
     glDeleteProgram(shader);
+    glDeleteProgram(gridShader);
     glfwTerminate(); 
 }
 
@@ -63,9 +72,10 @@ void Engine::run() {
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glUseProgram(shader);
-        updateProjection();
+        updateProjection(shader);
         updateLight();
         draw();
+        drawGrid();
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -84,7 +94,21 @@ void Engine::draw() {
     }
 }
 
-void Engine::updateProjection() {
+void Engine::drawGrid() {
+    glUseProgram(gridShader);
+    updateProjection(gridShader);
+    glUniform3fv(glGetUniformLocation(gridShader, "cameraPos"), 1, glm::value_ptr(cameraPos));
+    grid->setPosition(cameraPos.x, 0.0f, cameraPos.z);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    grid->draw(gridShader);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+}
+
+void Engine::updateProjection(unsigned int program) {
     int width;
     int height;
     glfwGetFramebufferSize(window, &width, &height);
@@ -92,13 +116,13 @@ void Engine::updateProjection() {
 
     glViewport(0, 0, width, height);
     float aspectRatio = (float)width / (float)height;
-    glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
+    glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 1000.0f);
     glm::mat4 view = glm::lookAt(cameraPos, cameraTarget, cameraUp);
-    glUniformMatrix4fv(glGetUniformLocation(shader, "view"), 1, GL_FALSE, glm::value_ptr(view));
-    glUniformMatrix4fv(glGetUniformLocation(shader, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+    glUniformMatrix4fv(glGetUniformLocation(program, "view"), 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(glGetUniformLocation(program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 }
 
 void Engine::updateLight() {
-    glUniform3fv(glGetUniformLocation(shader, "lightPos"), 1, glm::value_ptr(lightPos));
+    glUniform3fv(glGetUniformLocation(shader, "lightPos"), 1, glm::value_ptr(cameraPos));
     glUniform3fv(glGetUniformLocation(shader, "lightColor"), 1, glm::value_ptr(lightColor));
 }

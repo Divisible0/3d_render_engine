@@ -24,6 +24,7 @@ add_executable(
     src/engine/mesh.cpp
     src/engine/objloader.cpp
     src/engine/object.cpp
+    src/engine/grid.cpp
     src/objects/sls.cpp
     )
 target_include_directories(3d_render_engine PRIVATE src)
