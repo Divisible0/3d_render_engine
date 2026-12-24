@@ -1,16 +1,11 @@
-#include "object.h"
+#include "engine/object.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 
 Object::Object(const std::vector<float>& vertices, GLenum m) {
-    mesh = new Mesh(vertices, m);
+    mesh = std::make_unique<Mesh>(vertices, m);
 }
-
-Object::~Object() {
-    delete mesh;
-}
-
 
 void Object::move(float x, float y, float z) {
     position += glm::vec3(x, y, z);

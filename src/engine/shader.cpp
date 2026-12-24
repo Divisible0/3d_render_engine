@@ -1,4 +1,10 @@
 #include "engine/shader.h"
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <vector>
+#include <GL/glew.h>
 
 unsigned int make_shader(const std::string& vertex_filepath, const std::string& fragment_filepath) {
 
@@ -33,23 +39,26 @@ unsigned int make_module(const std::string& filepath, unsigned int module_type) 
     std::stringstream bufferedLines;
     std::string line;
 
-    //writes the file contents to a buffer
     file.open(filepath);
+    if (!file) {
+        std::cout << "Could not open file: " << filepath << std::endl;
+        exit(EXIT_FAILURE);
+    }
     while (std::getline(file, line)) {
         bufferedLines << line << "\n";
     }
 
-    std::string shaderSource = bufferedLines.str(); //copies the buffer as a string
-    const char* shaderSrc = shaderSource.c_str(); //pointer to the string
-    bufferedLines.str(""); //clears the buffer
+    std::string shaderSource = bufferedLines.str();
+    const char* shaderSrc = shaderSource.c_str();
+    bufferedLines.str("");
     file.close();
 
-    //compiles the shader
+    //compiles shader
     unsigned int shaderModule = glCreateShader(module_type);
     glShaderSource(shaderModule, 1, &shaderSrc, NULL);
     glCompileShader(shaderModule);
 
-    //checks if the shader compilation worked
+    //checks if shader compilation worked
     int success;
     glGetShaderiv(shaderModule, GL_COMPILE_STATUS, &success);
     if (!success) {

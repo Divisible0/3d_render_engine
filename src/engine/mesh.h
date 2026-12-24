@@ -1,5 +1,6 @@
 #pragma once
-#include "config.h"
+#include <vector>
+#include <GL/glew.h>
 
 struct Mesh {
     unsigned int VAO; 
@@ -9,6 +10,9 @@ struct Mesh {
 
     Mesh(const std::vector<float>& vertices, GLenum mode);
     ~Mesh();
+
+    Mesh(const Mesh&) = delete;
+    Mesh& operator=(const Mesh&) = delete;
 
     void draw();
 };

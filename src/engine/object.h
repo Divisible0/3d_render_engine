@@ -1,9 +1,12 @@
 #pragma once
-#include "config.h"
+#include <memory>
+#include <vector>
+#include <GL/glew.h>
+#include <glm/glm.hpp>
 #include "engine/mesh.h"
 
 struct Object {
-    Mesh* mesh;
+    std::unique_ptr<Mesh> mesh;
     
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 scale = glm::vec3(1.0f);
@@ -11,7 +14,7 @@ struct Object {
 
 
     Object(const std::vector<float>& vertices, GLenum m = GL_TRIANGLES);
-    virtual ~Object();
+    virtual ~Object() = default;
 
     void move(float x, float y, float z);
     void setPosition(float x, float y, float z);

@@ -1,4 +1,8 @@
 #include "engine/engine.h"
+#include "engine/shader.h"
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
@@ -9,13 +13,12 @@ Engine::Engine() {
         exit(EXIT_FAILURE);
     }
 
-    //glfw version 3.3, core profile
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
-    window = glfwCreateWindow(WIDTH, HEIGHT, "Hello World!", NULL, NULL);
+    window = glfwCreateWindow(WIDTH, HEIGHT, "Viewport", NULL, NULL);
 
     if (!window) {
         std::cout << "Window Failed" << std::endl;
@@ -24,7 +27,7 @@ Engine::Engine() {
     }
 
     glfwMakeContextCurrent(window);
-    glfwSwapInterval(0);
+    glfwSwapInterval(1); // VSync
     glewExperimental = GL_TRUE;
         
     GLenum glewStatus = glewInit();
@@ -37,17 +40,13 @@ Engine::Engine() {
     glClearColor(0.05f, 0.05f, 0.05f, 1.0f);
 
     shader = make_shader(
-        "../shaders/vertex.txt",
-        "../shaders/fragment.txt"
+        ROOT_DIR "shaders/vertex.txt",
+        ROOT_DIR "shaders/fragment.txt"
     );
-
-    // oak = new Oak();
-    sls = new SLS();
 }
 
 Engine::~Engine() {
-    // delete oak;
-    delete sls;
+    objects.clear();
     glDeleteProgram(shader);
     glfwTerminate(); 
 }
@@ -56,27 +55,33 @@ void Engine::run() {
     lastFrameTime = glfwGetTime();
     while (!glfwWindowShouldClose(window)) {
 
-        float currentTime = glfwGetTime();
-        float deltaTime = currentTime - lastFrameTime;
-        deltaTime = std::min(deltaTime, 0.1f);
+        double currentTime = glfwGetTime();
+        float deltaTime = std::min(currentTime - lastFrameTime, 0.1);
         lastFrameTime = currentTime;
+
+        update(deltaTime);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glUseProgram(shader);
         updateProjection();
         updateLight();
-        draw(deltaTime);
+        draw();
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 }
 
-void Engine::draw(float dt) {
-    // oak -> update(dt);
-    sls -> update(dt);
-    // oak -> draw(shader);
-    sls -> draw(shader);
+// input, UI, camera, light
+void Engine::update(float dt) {
+    for (auto& object : objects) {
+        object->update(dt);
+    }
+}
 
+void Engine::draw() {
+    for (auto& object : objects) {
+        object->draw(shader);
+    }
 }
 
 void Engine::updateProjection() {
@@ -88,7 +93,7 @@ void Engine::updateProjection() {
     glViewport(0, 0, width, height);
     float aspectRatio = (float)width / (float)height;
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
-    glm::mat4 view = glm::lookAt(cameraPos, cameraFront, cameraUp);
+    glm::mat4 view = glm::lookAt(cameraPos, cameraTarget, cameraUp);
     glUniformMatrix4fv(glGetUniformLocation(shader, "view"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(glGetUniformLocation(shader, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 }

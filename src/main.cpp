@@ -1,18 +1,10 @@
-#include <thread>
+#include <memory>
 #include "engine/engine.h"
-#include "cli/cli.h"
+#include "objects/sls.h"
 
-
-int main(){
+int main() {
     Engine engine;
-    Cli cli;
-
-    cli.cameraPos = &engine.cameraPos;
-    cli.cameraFront = &engine.cameraFront;
-    cli.lightPos = &engine.lightPos;
-    cli.lightColor = &engine.lightColor;
-
-    std::thread(&Cli::run, &cli).detach();
+    engine.objects.push_back(std::make_unique<SLS>());
     engine.run();
     return 0;
 }
