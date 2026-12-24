@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
-#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 Engine::Engine() {
@@ -35,6 +34,11 @@ Engine::Engine() {
         std::cout << "GLEW didn't start: " << glewGetErrorString(glewStatus) << std::endl;
         exit(EXIT_FAILURE);
     }
+
+    glfwSetWindowUserPointer(window, this);
+    glfwSetScrollCallback(window, [](GLFWwindow* w, double, double scroll) {
+        static_cast<Engine*>(glfwGetWindowUserPointer(w))->camera.zoom(scroll);
+    });
 
     glEnable(GL_DEPTH_TEST);
     glClearColor(0.247f, 0.247f, 0.247f, 1.0f);
@@ -83,9 +87,36 @@ void Engine::run() {
 
 // input, UI, camera, light
 void Engine::update(float dt) {
+    updateCamera();
+
     for (auto& object : objects) {
         object->update(dt);
     }
+}
+
+
+void Engine::updateCamera() {
+    double x;
+    double y;
+    int width;
+    int height;
+    glfwGetCursorPos(window, &x, &y);
+    glfwGetWindowSize(window, &width, &height);
+
+    float dx = x - mouseX;
+    float dy = y - mouseY;
+    mouseX = x;
+    mouseY = y;
+    if (height == 0) return;
+
+    auto mouse = [this](int button) { return glfwGetMouseButton(window, button) == GLFW_PRESS; };
+    auto key = [this](int k) { return glfwGetKey(window, k) == GLFW_PRESS; };
+
+    bool drag = mouse(GLFW_MOUSE_BUTTON_LEFT) || mouse(GLFW_MOUSE_BUTTON_MIDDLE);
+    bool shift = key(GLFW_KEY_LEFT_SHIFT) || key(GLFW_KEY_RIGHT_SHIFT);
+
+    if (mouse(GLFW_MOUSE_BUTTON_RIGHT) || (drag && shift)) camera.pan(dx / height, dy / height);
+    else if (drag) camera.orbit(dx / height, dy / height);
 }
 
 void Engine::draw() {
@@ -97,6 +128,7 @@ void Engine::draw() {
 void Engine::drawGrid() {
     glUseProgram(gridShader);
     updateProjection(gridShader);
+    glm::vec3 cameraPos = camera.position();
     glUniform3fv(glGetUniformLocation(gridShader, "cameraPos"), 1, glm::value_ptr(cameraPos));
     grid->setPosition(cameraPos.x, 0.0f, cameraPos.z);
 
@@ -116,13 +148,13 @@ void Engine::updateProjection(unsigned int program) {
 
     glViewport(0, 0, width, height);
     float aspectRatio = (float)width / (float)height;
-    glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 1000.0f);
-    glm::mat4 view = glm::lookAt(cameraPos, cameraTarget, cameraUp);
+    glm::mat4 projection = camera.projection(aspectRatio);
+    glm::mat4 view = camera.view();
     glUniformMatrix4fv(glGetUniformLocation(program, "view"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(glGetUniformLocation(program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 }
 
 void Engine::updateLight() {
-    glUniform3fv(glGetUniformLocation(shader, "lightPos"), 1, glm::value_ptr(cameraPos));
+    glUniform3fv(glGetUniformLocation(shader, "lightPos"), 1, glm::value_ptr(camera.position()));
     glUniform3fv(glGetUniformLocation(shader, "lightColor"), 1, glm::value_ptr(lightColor));
 }

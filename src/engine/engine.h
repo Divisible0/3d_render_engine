@@ -4,6 +4,7 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
+#include "engine/camera.h"
 #include "engine/object.h"
 #include "engine/grid.h"
 
@@ -12,9 +13,9 @@ struct Engine {
     std::vector<std::unique_ptr<Object>> objects;
     std::unique_ptr<Grid> grid;
 
-    glm::vec3 cameraPos = glm::vec3(20.0f, 10.0f, 62.0f);
-    glm::vec3 cameraTarget = glm::vec3(0.0f, 24.0f, 0.0f);
-    glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+    Camera camera;
+    double mouseX = 0.0;
+    double mouseY = 0.0;
 
     glm::vec3 lightColor = glm::vec3(1.0f, 1.0f, 1.0f);
 
@@ -29,6 +30,7 @@ struct Engine {
 
     void run();
     void update(float dt);
+    void updateCamera();
     void draw();
     void drawGrid();
     void updateProjection(unsigned int program);
