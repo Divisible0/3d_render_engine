@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 256" width="800" height="256" role="img" aria-label="OpenGL pipeline: vertex data, vertex shader, primitive assembly, rasterization, fragment shader, tests and blending, framebuffer" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffffff"/></marker></defs>
+  <rect width="800" height="256" fill="#232323"/>
+  <rect x="28" y="28" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="103" y="58" fill="#ffffff">Vertex</text>
+  <text x="103" y="78" fill="#ffffff">data</text>
+  <path d="M186 62H218" fill="none" stroke="#ffffff" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="226" y="28" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="301" y="58" fill="#ffffff">Vertex</text>
+  <text x="301" y="78" fill="#ffffff">shader</text>
+  <path d="M384 62H416" fill="none" stroke="#ffffff" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="424" y="28" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="499" y="58" fill="#ffffff">Primitive</text>
+  <text x="499" y="78" fill="#ffffff">assembly</text>
+  <path d="M582 62H614" fill="none" stroke="#ffffff" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="622" y="28" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="697" y="67" fill="#ffffff">Rasterization</text>
+  <rect x="28" y="160" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="103" y="190" fill="#ffffff">Fragment</text>
+  <text x="103" y="210" fill="#ffffff">shader</text>
+  <path d="M186 194H218" fill="none" stroke="#ffffff" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="226" y="160" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="301" y="190" fill="#ffffff">Tests and</text>
+  <text x="301" y="210" fill="#ffffff">blending</text>
+  <path d="M384 194H416" fill="none" stroke="#ffffff" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="424" y="160" width="150" height="68" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="499" y="199" fill="#ffffff">Framebuffer</text>
+  <path d="M697 104V128H103V152" fill="none" stroke="#ffffff" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>
