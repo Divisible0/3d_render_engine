@@ -53,14 +53,23 @@ Engine::Engine() {
         ROOT_DIR "shaders/grid_fragment.txt"
     );
 
+    particleShader = make_shader(
+        ROOT_DIR "shaders/vertex.txt",
+        ROOT_DIR "shaders/particle_fragment.txt"
+    );
+
     grid = std::make_unique<Grid>();
+    particles = std::make_unique<ParticleSystem>(glm::vec3(-10, 0, -10), glm::vec3(10, 60, 10), 2.5f);
+
 }
 
 Engine::~Engine() {
     grid.reset();
+    particles.reset();
     objects.clear();
     glDeleteProgram(shader);
     glDeleteProgram(gridShader);
+    glDeleteProgram(particleShader);
     glfwTerminate(); 
 }
 
@@ -79,6 +88,7 @@ void Engine::run() {
         updateProjection(shader);
         updateLight();
         draw();
+        drawParticles();
         drawGrid();
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -138,6 +148,14 @@ void Engine::drawGrid() {
     grid->draw(gridShader);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
+}
+
+void Engine::drawParticles() {
+    glUseProgram(particleShader);
+    updateProjection(particleShader);
+    glm::mat4 model(1.0f);
+    glUniformMatrix4fv(glGetUniformLocation(particleShader, "model"), 1, GL_FALSE, glm::value_ptr(model));
+    particles->draw();
 }
 
 void Engine::updateProjection(unsigned int program) {

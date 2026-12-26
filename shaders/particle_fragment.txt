@@ -1,0 +1,10 @@
+#version 330 core
+# --- This was made by Claude --- #
+
+in vec4 fragmentColor;
+
+out vec4 screenColor;
+
+void main() {
+    screenColor = fragmentColor;
+}

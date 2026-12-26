@@ -7,6 +7,7 @@
 #include "engine/camera.h"
 #include "engine/object.h"
 #include "engine/grid.h"
+#include "engine/particles.h"
 
 struct Engine {
     GLFWwindow* window;
@@ -25,6 +26,9 @@ struct Engine {
     unsigned int gridShader;
     double lastFrameTime;
 
+    std::unique_ptr<ParticleSystem> particles;
+    unsigned int particleShader;
+
     Engine();
     ~Engine();
 
@@ -35,4 +39,5 @@ struct Engine {
     void drawGrid();
     void updateProjection(unsigned int program);
     void updateLight();
+    void drawParticles();
 };
