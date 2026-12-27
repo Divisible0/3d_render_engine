@@ -12,33 +12,32 @@ struct TrailPoint {
 };
 
 struct Trail {
-    TrailPoint start;
-    TrailPoint last;
-    TrailPoint tip;
+    TrailPoint last = {};
+    TrailPoint tip = {};
     glm::vec3 direction = glm::vec3(0.0f);
     float speedChange = 0.0f;
     int points = 0;
+    bool wrapped = false;
     bool tracing = false;
 };
 
+// Draws the paths of the particles, starting shortly before their first collision
 struct Trails {
-    static const int maxPoints = 256;
+    static const int maxPoints = 128;
     std::vector<Trail> trails;
+    float time = 0.0f;
 
     unsigned int VAO;
     unsigned int VBO;
-    unsigned int tipVAO;
-    unsigned int tipVBO;
 
-    Trails(const std::vector<TrailPoint>& starts);
+    Trails(size_t count);
     ~Trails();
 
     Trails(const Trails&) = delete;
     Trails& operator=(const Trails&) = delete;
 
-    void restart(int i, TrailPoint start);
-    void begin(int i, float lead);
-    void moveTo(int i, TrailPoint point);
+    void begin(int i, glm::vec3 velocity);
+    void moveTo(int i, glm::vec3 pos, glm::vec3 velocity);
     void finish(int i);
     void draw();
 

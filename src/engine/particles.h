@@ -10,11 +10,7 @@
 struct Particle {
     glm::vec3 pos;
     glm::vec3 vel;
-    glm::vec4 color;
-    glm::vec3 start;
-    float age;
-    bool landed = false;
-    bool cutOff = false;
+    bool flying;
 };
 
 struct Collider {
@@ -23,8 +19,8 @@ struct Collider {
     TriangleGrid grid;
 
     glm::mat4 toLocal;
-    glm::mat4 carry;
-    glm::mat4 carryBack;
+    glm::mat4 carry = glm::mat4(1.0f);
+    glm::mat4 carryBack = glm::mat4(1.0f);
     bool moved = false;
 
     Collider(const Object& object);
@@ -34,23 +30,28 @@ struct Collider {
 };
 
 struct ParticleSystem {
-    std::vector<Particle> particles;
-    std::unique_ptr<Trails> trails;
-    std::vector<Collider> colliders;
-    float time = 0.0f;
-    glm::vec3 acceleration = glm::vec3(0.0f, 0.0f, 0.0f);
+
+    // Air
+    glm::vec3 acceleration = glm::vec3(0.0f, 1.5f, 0.0f);
     glm::vec3 airVelocity = glm::vec3(0.0f, -10.0f, 0.0f);
     float airPull = 1.0f;
 
-    bool showParticles = false;
+    // Box filled with particles
     float startHeight = 60.0f;
-    float lifetime = 8.0f;
-    float trailLead = 3.0f;
-    float trailFade = 1.0f;
-    float trailOpacity = 0.8f;
-    float maxSpeed = 10.0f;
-    float cutoffX = 10.0f;
-    float cutoffZ = 10.0f;
+    float halfWidth = 5.0f;
+    float halfDepth = 3.0f;
+    float spacing = 0.25f;
+    float layerSpacing = 5.0f;
+
+    // Calculated from the values above: every layer has the same starts but its own age
+    glm::vec3 streamVelocity;
+    float lifetime = 0.0f;
+    std::vector<glm::vec3> starts;
+    std::vector<float> layerAges;
+
+    std::vector<Particle> particles;
+    std::vector<Collider> colliders;
+    std::unique_ptr<Trails> trails;
 
     unsigned int VAO;
     unsigned int VBO;
@@ -67,6 +68,8 @@ struct ParticleSystem {
     void draw();
 
 private:
-    void restart(int i);
+    void createStream();
+    void startLayer(size_t layer);
+    void updateParticle(int i, float dt);
     void moveParticle(int i, glm::vec3 from, glm::vec3 move, const Collider* only, float dt);
 };

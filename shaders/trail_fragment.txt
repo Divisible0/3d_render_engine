@@ -1,6 +1,7 @@
 #version 330 core
 // --- This was made by Claude ---
 
+in vec3 pos;
 in float speed;
 in float time;
 
@@ -11,8 +12,11 @@ uniform float maxSpeed;
 uniform float currentTime;
 uniform float fadeTime;
 uniform float opacity;
+uniform vec2 cutoff;
 
 void main() {
+    if (abs(pos.x) > cutoff.x || abs(pos.z) > cutoff.y) discard;
+
     float value = clamp(speed / maxSpeed, 0.0, 1.0) * float(colormapSize - 1);
     int i = min(int(value), colormapSize - 2);
     float fade = clamp(1.0 - (currentTime - time) / fadeTime, 0.0, 1.0);

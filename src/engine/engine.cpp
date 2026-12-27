@@ -1,6 +1,6 @@
 #include "engine/engine.h"
-#include "engine/colormap.h"
 #include "engine/shader.h"
+#include "engine/style.h"
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
@@ -188,10 +188,11 @@ void Engine::drawTrails() {
     updateProjection(trailShader);
     glUniform3fv(glGetUniformLocation(trailShader, "colormap"), colormapSize, glm::value_ptr(colormap[0]));
     glUniform1i(glGetUniformLocation(trailShader, "colormapSize"), colormapSize);
-    glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), particles->maxSpeed);
-    glUniform1f(glGetUniformLocation(trailShader, "currentTime"), particles->time);
-    glUniform1f(glGetUniformLocation(trailShader, "fadeTime"), particles->trailFade);
-    glUniform1f(glGetUniformLocation(trailShader, "opacity"), particles->trailOpacity);
+    glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), maxSpeed);
+    glUniform1f(glGetUniformLocation(trailShader, "currentTime"), particles->trails->time);
+    glUniform1f(glGetUniformLocation(trailShader, "fadeTime"), trailFade);
+    glUniform1f(glGetUniformLocation(trailShader, "opacity"), trailOpacity);
+    glUniform2f(glGetUniformLocation(trailShader, "cutoff"), cutoffX, cutoffZ);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

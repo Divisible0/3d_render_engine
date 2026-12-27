@@ -1,7 +1,7 @@
 #include "engine/particles.h"
+#include "engine/style.h"
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 
 static const float surfaceGap = 0.01f;
 
@@ -19,9 +19,7 @@ Collider::Collider(const Object& object) :
     object(&object),
     scale(object.scale),
     grid(object.triangles, worldUnit(object.scale)),
-    toLocal(glm::inverse(object.modelMatrix())),
-    carry(1.0f),
-    carryBack(1.0f) {}
+    toLocal(glm::inverse(object.modelMatrix())) {}
 
 void Collider::update() {
     glm::mat4 toLocalBefore = toLocal;
@@ -29,8 +27,10 @@ void Collider::update() {
     toLocal = glm::inverse(toWorld);
 
     moved = toLocal != toLocalBefore;
-    carry = moved ? toWorld * toLocalBefore : glm::mat4(1.0f);
-    carryBack = moved ? glm::inverse(carry) : glm::mat4(1.0f);
+    if (moved) {
+        carry = toWorld * toLocalBefore;
+        carryBack = glm::inverse(carry);
+    }
 
     if (scale != object->scale) {
         scale = object->scale;
@@ -51,34 +51,19 @@ glm::vec3 Collider::surfaceVelocity(glm::vec3 point, float dt) const {
 
 
 ParticleSystem::ParticleSystem() {
+    createStream();
 
-    const float spacing = 0.25f;
-    const float spacingY = 5.0f;
-    const float halfWidth = 5.0f;
-    const float halfDepth = 3.0f;
-    std::vector<TrailPoint> starts;
-    for (float age = 0.0f; age < lifetime; age += spacingY / glm::length(airVelocity)) {
-        for (float x = -halfWidth; x <= halfWidth; x += spacing) {
-            for (float z = -halfDepth; z <= halfDepth; z += spacing) {
-                glm::vec3 start(x, startHeight, z);
-                glm::vec3 pos = start + airVelocity * age;
-                starts.push_back({pos, glm::length(airVelocity), time});
-                particles.push_back({pos, airVelocity, glm::vec4(1.0f), start, age});
-                if (pos.y <= 0.0f) particles.back().cutOff = true;
-            }
-        }
-    }
-    trails = std::make_unique<Trails>(starts);
+    particles.resize(layerAges.size() * starts.size());
+    trails = std::make_unique<Trails>(particles.size());
+    for (size_t layer = 0; layer < layerAges.size(); layer++) startLayer(layer);
 
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Particle), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Particle), (void*)offsetof(Particle, color));
-    glEnableVertexAttribArray(1);
 }
 
 ParticleSystem::~ParticleSystem() {
@@ -86,11 +71,62 @@ ParticleSystem::~ParticleSystem() {
     glDeleteVertexArrays(1, &VAO);
 }
 
+void ParticleSystem::createStream() {
+
+    // Speed the undisturbed air settles at
+    streamVelocity = airVelocity;
+    if (airPull > 0.0f) streamVelocity += acceleration / airPull;
+    float speed = glm::length(streamVelocity);
+    if (speed == 0.0f) return;
+
+    // Axes of a layer, which always faces the wind
+    glm::vec3 forward = streamVelocity / speed;
+    bool vertical = std::abs(forward.y) > 0.999f;
+    glm::vec3 right = vertical ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::normalize(glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f)));
+    glm::vec3 up = glm::normalize(glm::cross(right, forward));
+
+    // Size of the box as seen from the wind
+    glm::vec3 center(0.0f, startHeight / 2.0f, 0.0f);
+    glm::vec3 halfSize(halfWidth, startHeight / 2.0f, halfDepth);
+    float halfLength = glm::dot(glm::abs(forward), halfSize);
+    int columns = glm::dot(glm::abs(right), halfSize) / spacing;
+    int rows = glm::dot(glm::abs(up), halfSize) / spacing;
+
+    for (int column = -columns; column <= columns; column++) {
+        for (int row = -rows; row <= rows; row++) {
+            starts.push_back(center - forward * halfLength + (right * float(column) + up * float(row)) * spacing);
+        }
+    }
+
+    // Time to cross the box, plus some for particles slowed by a collision
+    lifetime = 2.0f * halfLength / speed + std::min(2.0f / airPull, 10.0f);
+    for (float age = 0.0f; age < lifetime; age += layerSpacing / speed) layerAges.push_back(age);
+}
+
+void ParticleSystem::startLayer(size_t layer) {
+    for (size_t column = 0; column < starts.size(); column++) {
+        int i = layer * starts.size() + column;
+        glm::vec3 pos = starts[column] + streamVelocity * layerAges[layer];
+
+        trails->finish(i);
+        particles[i] = {pos, streamVelocity, pos.y > 0.0f};
+        trails->moveTo(i, pos, streamVelocity);
+    }
+}
+
 void ParticleSystem::addObject(const Object& object) {
     colliders.push_back(Collider(object));
 
-    for (Particle& p : particles) {
-        if (colliders.back().findHit(p.start, p.pos).found) p.cutOff = true;
+    // Leave out particles that would start inside or behind the object, searched in short steps to stay fast
+    for (size_t i = 0; i < particles.size(); i++) {
+        Particle& p = particles[i];
+        glm::vec3 start = starts[i % starts.size()];
+        int steps = 1 + glm::distance(start, p.pos);
+        glm::vec3 step = (p.pos - start) / float(steps);
+        for (int k = 0; k < steps && p.flying; k++) {
+            glm::vec3 from = start + step * float(k);
+            p.flying = !colliders.back().findHit(from, from + step).found;
+        }
     }
 }
 
@@ -124,7 +160,7 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
             break;
         }
 
-        trails->begin(i, trailLead);
+        trails->begin(i, p.vel);
 
         glm::vec3 surface = p.pos + move * hit.time;
         glm::vec3 relative = p.vel - touched->surfaceVelocity(surface, dt);
@@ -133,7 +169,7 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
         glm::vec3 contact = surface + hit.normal * surfaceGap;
         if (!findHit(p.pos, contact).found) {
             p.pos = contact;
-            if (!only) trails->moveTo(i, {p.pos, glm::length(p.vel), time});
+            if (!only) trails->moveTo(i, p.pos, p.vel);
         }
 
         move *= 1.0f - hit.time;
@@ -141,64 +177,62 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
     }
 }
 
-void ParticleSystem::restart(int i) {
-    Particle& p = particles[i];
-    if (!p.landed && !p.cutOff) trails->finish(i);
-
-    p.age -= lifetime;
-    p.pos = p.start + airVelocity * p.age;
-    p.vel = airVelocity;
-    p.landed = false;
-    p.cutOff = false;
-    trails->restart(i, {p.pos, glm::length(p.vel), time});
-}
-
 void ParticleSystem::update(float dt) { // This was done by Claude
-    time += dt;
+    trails->time += dt;
     for (Collider& collider : colliders) collider.update();
 
-    for (size_t i = 0; i < particles.size(); i++) {
-        Particle& p = particles[i];
-        p.age += dt;
-        if (p.age >= lifetime) {
-            restart(i);
+    for (size_t layer = 0; layer < layerAges.size(); layer++) {
+        layerAges[layer] += dt;
+        if (layerAges[layer] >= lifetime) {
+            layerAges[layer] -= lifetime;
+            startLayer(layer);
             continue;
         }
-        if (p.landed || p.cutOff) continue;
 
-        for (const Collider& collider : colliders) {
-            if (!collider.moved) continue;
-            glm::vec3 carried = transform(collider.carry, p.pos);
-            moveParticle(i, carried, p.pos - carried, &collider, dt);
+        size_t first = layer * starts.size();
+        for (size_t i = first; i < first + starts.size(); i++) {
+            if (particles[i].flying) updateParticle(i, dt);
         }
+    }
+}
 
-        p.vel += (acceleration + (airVelocity - p.vel) * airPull) * dt;
-        glm::vec3 move = p.vel * dt;
-        if (p.pos.y + move.y < 0.0f) move *= std::max(p.pos.y, 0.0f) / -move.y;
-        moveParticle(i, p.pos, move, nullptr, dt);
+void ParticleSystem::updateParticle(int i, float dt) {
+    Particle& p = particles[i];
 
-        if (p.pos.y < 0.001f) {
-            p.pos.y = 0.0f;
-            p.landed = true;
-        }
-        p.cutOff = std::abs(p.pos.x) > cutoffX || std::abs(p.pos.z) > cutoffZ;
+    // Moving objects push the particle
+    for (const Collider& collider : colliders) {
+        if (!collider.moved) continue;
+        glm::vec3 carried = transform(collider.carry, p.pos);
+        moveParticle(i, carried, p.pos - carried, &collider, dt);
+    }
 
-        trails->moveTo(i, {p.pos, glm::length(p.vel), time});
-        if (p.landed || p.cutOff) trails->finish(i);
+    // The air carries the particle, at most down to the ground
+    p.vel += (acceleration + (airVelocity - p.vel) * airPull) * dt;
+    glm::vec3 move = p.vel * dt;
+    if (p.pos.y + move.y < 0.0f) move *= std::max(p.pos.y, 0.0f) / -move.y;
+    moveParticle(i, p.pos, move, nullptr, dt);
+    trails->moveTo(i, p.pos, p.vel);
+
+    // It stops on the ground
+    if (p.pos.y < 0.001f) {
+        p.flying = false;
+        trails->finish(i);
     }
 }
 
 void ParticleSystem::draw() {
     if (!showParticles) return;
 
-    std::vector<Particle> visible;
+    std::vector<glm::vec3> points;
     for (const Particle& p : particles) {
-        if (!p.cutOff) visible.push_back(p);
+        bool cutOff = std::abs(p.pos.x) > cutoffX || std::abs(p.pos.z) > cutoffZ;
+        if (p.flying && !cutOff) points.push_back(p.pos);
     }
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, visible.size() * sizeof(Particle), visible.data(), GL_DYNAMIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, points.size() * sizeof(glm::vec3), points.data(), GL_DYNAMIC_DRAW);
     glBindVertexArray(VAO);
+    glVertexAttrib4f(1, 1.0f, 1.0f, 1.0f, 1.0f);
     glPointSize(5.0f);
-    glDrawArrays(GL_POINTS, 0, visible.size());
+    glDrawArrays(GL_POINTS, 0, points.size());
 }
