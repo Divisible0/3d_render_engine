@@ -15,6 +15,8 @@ The math behind the engine is documented in [math](math/README.md).
 
 Without an argument the program starts `simulations/sls.txt`. To start another simulation, pass its file: `3d_render_engine path/to/file.txt`.
 
+All values are in meters, seconds and degrees.
+
 Shaders and models are loaded from the source folder, so configure the build again if you move the project. Drag to orbit, Shift + drag or right drag to pan and scroll to zoom.
 
 

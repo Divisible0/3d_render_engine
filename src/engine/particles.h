@@ -3,10 +3,13 @@
 #include <vector>
 #include <GL/glew.h>
 #include <glm/glm.hpp>
+#include "engine/box.h"
 #include "engine/object.h"
 #include "engine/simulation.h"
 #include "engine/trails.h"
 #include "engine/trianglegrid.h"
+
+const float timeStep = 1.0f / 120.0f;
 
 struct Particle {
     glm::vec3 pos;
@@ -34,7 +37,7 @@ struct ParticleSystem {
     AirSettings air;
     ParticleSettings settings;
 
-    // Calculated from the settings: every layer has the same starts but its own age
+    // Calculated from the settings and the model: every layer has the same starts but its own age
     glm::vec3 streamVelocity;
     float lifetime = 0.0f;
     std::vector<glm::vec3> starts;
@@ -47,7 +50,7 @@ struct ParticleSystem {
     unsigned int VAO;
     unsigned int VBO;
 
-    ParticleSystem(const AirSettings& air, const ParticleSettings& settings);
+    ParticleSystem(const AirSettings& air, const ParticleSettings& settings, const Box& model);
     ~ParticleSystem();
 
     ParticleSystem(const ParticleSystem&) = delete;
@@ -56,10 +59,10 @@ struct ParticleSystem {
     void addObject(const Object& object);
     void removeObject(const Object& object);
     void update(float dt);
-    void draw();
+    void draw(const Box& visible);
 
 private:
-    void createStream();
+    void createStream(const Box& model);
     void startLayer(size_t layer);
     void updateParticle(int i, float dt, float pullTime);
     void moveParticle(int i, glm::vec3 from, glm::vec3 move, const Collider* only, float dt);

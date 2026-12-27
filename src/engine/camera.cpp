@@ -3,6 +3,9 @@
 #include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
 
+// Lowest height above the ground to start at, as part of the distance
+static const float lowestStart = 0.1f;
+
 glm::vec3 Camera::position() const {
     float y = glm::radians(yaw);
     float p = glm::radians(pitch);
@@ -15,6 +18,14 @@ glm::mat4 Camera::view() const {
 
 glm::mat4 Camera::projection(float aspectRatio) const {
     return glm::perspective(glm::radians(fov), aspectRatio, 0.1f, 1000.0f);
+}
+
+// Shows the whole box, seen from above the ground
+void Camera::frame(const Box& box) {
+    target = box.center();
+    distance = glm::length(box.halfSize()) / std::sin(glm::radians(fov) / 2.0f);
+    float lowestPitch = glm::degrees(std::asin(std::clamp(lowestStart - target.y / distance, -1.0f, 1.0f)));
+    pitch = std::max(pitch, lowestPitch);
 }
 
 void Camera::orbit(float dx, float dy) {

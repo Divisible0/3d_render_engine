@@ -7,6 +7,15 @@
 #include <iostream>
 #include <glm/gtc/type_ptr.hpp>
 
+static std::unique_ptr<Object> createModel(const ModelSettings& settings) {
+    auto model = std::make_unique<Object>(loadObject(settings.file));
+    model->position = settings.position;
+    model->rotation = settings.rotation;
+    model->turning = settings.turning;
+    model->scale = glm::vec3(settings.scale);
+    return model;
+}
+
 Engine::Engine(const Simulation& simulation) {
 
     if (!glfwInit()) {
@@ -66,8 +75,14 @@ Engine::Engine(const Simulation& simulation) {
     );
 
     grid = std::make_unique<Grid>();
-    particles = std::make_unique<ParticleSystem>(simulation.air, simulation.particles);
-    addModel(simulation.model);
+
+    // The model decides where the particles fly and what the camera shows
+    std::unique_ptr<Object> model = createModel(simulation.model);
+    Box reach = model->reach();
+    visible = reach.grown(cutoffMargin * reach.longestSide());
+    camera.frame(reach);
+    particles = std::make_unique<ParticleSystem>(simulation.air, simulation.particles, reach);
+    addObject(std::move(model));
 
 }
 
@@ -80,15 +95,6 @@ Engine::~Engine() {
     glDeleteProgram(particleShader);
     glDeleteProgram(trailShader);
     glfwTerminate(); 
-}
-
-void Engine::addModel(const ModelSettings& model) {
-    auto object = std::make_unique<Object>(loadObject(model.file));
-    object->position = model.position;
-    object->rotation = model.rotation;
-    object->turning = model.turning;
-    object->scale = glm::vec3(model.scale);
-    addObject(std::move(object));
 }
 
 void Engine::addObject(std::unique_ptr<Object> object) {
@@ -129,14 +135,13 @@ void Engine::run() {
 void Engine::update(float dt) {
     updateCamera();
 
-    const float step = 1.0f / 120.0f;
     unsimulatedTime += dt;
-    while (unsimulatedTime >= step) {
-        unsimulatedTime -= step;
+    while (unsimulatedTime >= timeStep) {
+        unsimulatedTime -= timeStep;
         for (auto& object : objects) {
-            object->update(step);
+            object->update(timeStep);
         }
-        particles->update(step);
+        particles->update(timeStep);
     }
 }
 
@@ -191,7 +196,7 @@ void Engine::drawParticles() {
     updateProjection(particleShader);
     glm::mat4 model(1.0f);
     glUniformMatrix4fv(glGetUniformLocation(particleShader, "model"), 1, GL_FALSE, glm::value_ptr(model));
-    particles->draw();
+    particles->draw(visible);
 }
 
 void Engine::drawTrails() {
@@ -199,11 +204,12 @@ void Engine::drawTrails() {
     updateProjection(trailShader);
     glUniform3fv(glGetUniformLocation(trailShader, "colormap"), colormapSize, glm::value_ptr(colormap[0]));
     glUniform1i(glGetUniformLocation(trailShader, "colormapSize"), colormapSize);
-    glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), maxSpeed);
+    glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), particles->trails->maxSpeed);
     glUniform1f(glGetUniformLocation(trailShader, "currentTime"), particles->trails->time);
     glUniform1f(glGetUniformLocation(trailShader, "fadeTime"), trailFade);
     glUniform1f(glGetUniformLocation(trailShader, "opacity"), trailOpacity);
-    glUniform2f(glGetUniformLocation(trailShader, "cutoff"), cutoffX, cutoffZ);
+    glUniform3fv(glGetUniformLocation(trailShader, "visibleMin"), 1, glm::value_ptr(visible.min));
+    glUniform3fv(glGetUniformLocation(trailShader, "visibleMax"), 1, glm::value_ptr(visible.max));
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

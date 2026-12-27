@@ -4,10 +4,11 @@
 #include "engine/style.h"
 #include <cstddef>
 
-static const float maxError = 0.005f;
-static const float maxSpeedError = 0.3f;
+// As part of the model size and of maxSpeed
+static const float maxError = 0.0001f;
+static const float maxSpeedError = 0.03f;
 
-Trails::Trails(size_t count) : trails(count) {
+Trails::Trails(size_t count, float maxSpeed, float modelSize) : trails(count), maxSpeed(maxSpeed), modelSize(modelSize) {
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
     glBindVertexArray(VAO);
@@ -51,7 +52,7 @@ void Trails::begin(int i, glm::vec3 velocity) {
 
     // Until the first collision the path is straight, so its beginning can be calculated
     TrailPoint hit = trail.tip;
-    float leadTime = trailLead / glm::length(velocity);
+    float leadTime = trailLead * modelSize / glm::length(velocity);
     store(i, {hit.pos - velocity * leadTime, hit.speed, hit.time - leadTime});
     store(i, hit);
 }
@@ -65,8 +66,8 @@ void Trails::moveTo(int i, glm::vec3 pos, glm::vec3 velocity) {
         glm::vec3 path = point.pos - trail.last.pos;
         glm::vec3 closest = trail.direction * glm::max(glm::dot(path, trail.direction), 0.0f);
         float expectedSpeed = trail.last.speed + trail.speedChange * glm::length(path);
-        bool bends = glm::distance(path, closest) > maxError;
-        bool speedBends = glm::abs(point.speed - expectedSpeed) > maxSpeedError;
+        bool bends = glm::distance(path, closest) > maxError * modelSize;
+        bool speedBends = glm::abs(point.speed - expectedSpeed) > maxSpeedError * maxSpeed;
         if (bends || speedBends) store(i, trail.tip);
     }
 
@@ -74,7 +75,7 @@ void Trails::moveTo(int i, glm::vec3 pos, glm::vec3 velocity) {
     if (trail.tracing && trail.direction == glm::vec3(0.0f)) {
         glm::vec3 path = point.pos - trail.last.pos;
         float length = glm::length(path);
-        if (length > maxError) {
+        if (length > maxError * modelSize) {
             trail.direction = path / length;
             trail.speedChange = (point.speed - trail.last.speed) / length;
         }

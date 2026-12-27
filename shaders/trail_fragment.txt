@@ -12,10 +12,11 @@ uniform float maxSpeed;
 uniform float currentTime;
 uniform float fadeTime;
 uniform float opacity;
-uniform vec2 cutoff;
+uniform vec3 visibleMin;
+uniform vec3 visibleMax;
 
 void main() {
-    if (abs(pos.x) > cutoff.x || abs(pos.z) > cutoff.y) discard;
+    if (any(lessThan(pos, visibleMin)) || any(greaterThan(pos, visibleMax))) discard;
 
     float value = clamp(speed / maxSpeed, 0.0, 1.0) * float(colormapSize - 1);
     int i = min(int(value), colormapSize - 2);

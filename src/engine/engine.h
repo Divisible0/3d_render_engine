@@ -13,6 +13,7 @@
 struct Engine {
     GLFWwindow* window;
     std::vector<std::unique_ptr<Object>> objects;
+    Box visible; // nothing is drawn outside of it, except the models and the grid
     std::unique_ptr<Grid> grid;
 
     Camera camera;
@@ -35,7 +36,6 @@ struct Engine {
     Engine(const Simulation& simulation);
     ~Engine();
 
-    void addModel(const ModelSettings& model);
     void addObject(std::unique_ptr<Object> object);
     void removeObject(Object* object);
 

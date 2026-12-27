@@ -7,16 +7,15 @@
 
 const bool showParticles = false;
 
-// Nothing is drawn further away from the center than this
-const float cutoffX = 10.0f;
-const float cutoffZ = 10.0f;
+// Lengths as part of the longest side of the model: how far around it something is drawn
+// and how long before the first collision a trail starts
+const float cutoffMargin = 0.15f;
+const float trailLead = 0.06f;
 
-const float trailLead = 3.0f;
-const float trailFade = 1.0f;
+const float trailFade = 1.0f; // seconds
 const float trailOpacity = 0.8f;
 
-// Colors from standing still to maxSpeed
-const float maxSpeed = 10.0f;
+// Colors from standing still to the speed of the undisturbed air
 const glm::vec3 colormap[] = {
     glm::vec3(0, 72, 255) / 255.0f,
     glm::vec3(0, 200, 255) / 255.0f,

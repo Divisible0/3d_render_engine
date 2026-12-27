@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 
 // Everything that depends on what is simulated, filled from a file in simulations/
+// Units: meters, seconds and degrees
 
 struct ModelSettings {
     std::string file;
@@ -21,11 +22,9 @@ struct AirSettings {
 };
 
 struct ParticleSettings {
-    float startHeight = 0.0f;
-    float halfWidth = 0.0f;
-    float halfDepth = 0.0f;
     float spacing = 0.0f;
     float layerSpacing = 0.0f;
+    float margin = 0.0f;
 };
 
 struct Simulation {

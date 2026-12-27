@@ -54,11 +54,9 @@ Simulation loadSimulation(const std::string& path) {
         {"air.acceleration", {&air.acceleration}},
         {"air.pull", {&air.pull}},
 
-        {"particles.startHeight", {&particles.startHeight, true}},
-        {"particles.halfWidth", {&particles.halfWidth, true}},
-        {"particles.halfDepth", {&particles.halfDepth, true}},
         {"particles.spacing", {&particles.spacing, true}},
         {"particles.layerSpacing", {&particles.layerSpacing, true}},
+        {"particles.margin", {&particles.margin, true}},
     };
 
     std::ifstream file(path);
@@ -96,6 +94,7 @@ Simulation loadSimulation(const std::string& path) {
     if (air.pull < 0.0f) fail(path + ": air.pull can't be below 0");
     if (particles.spacing <= 0.0f) fail(path + ": particles.spacing has to be above 0");
     if (particles.layerSpacing <= 0.0f) fail(path + ": particles.layerSpacing has to be above 0");
+    if (particles.margin < 0.0f) fail(path + ": particles.margin can't be below 0");
 
     return simulation;
 }

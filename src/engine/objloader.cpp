@@ -94,5 +94,9 @@ std::vector<float> loadObject(const std::string& path) {
         }
     }
 
+    if (vertices.empty()) {
+        std::cout << "No triangles in file: " << ROOT_DIR + path << std::endl;
+        exit(EXIT_FAILURE);
+    }
     return vertices;
 }

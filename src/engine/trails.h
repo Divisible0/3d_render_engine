@@ -26,11 +26,13 @@ struct Trails {
     static const int maxPoints = 128;
     std::vector<Trail> trails;
     float time = 0.0f;
+    float maxSpeed; // speed at the end of the colormap
+    float modelSize;
 
     unsigned int VAO;
     unsigned int VBO;
 
-    Trails(size_t count);
+    Trails(size_t count, float maxSpeed, float modelSize);
     ~Trails();
 
     Trails(const Trails&) = delete;

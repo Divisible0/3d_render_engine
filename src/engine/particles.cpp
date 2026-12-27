@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-static const float surfaceGap = 0.01f;
+static const float surfaceGap = 0.01f; // meters
 
 static glm::vec3 transform(const glm::mat4& matrix, glm::vec3 point) {
     return glm::vec3(matrix * glm::vec4(point, 1.0f));
@@ -50,11 +50,11 @@ glm::vec3 Collider::surfaceVelocity(glm::vec3 point, float dt) const {
 }
 
 
-ParticleSystem::ParticleSystem(const AirSettings& air, const ParticleSettings& settings) : air(air), settings(settings) {
-    createStream();
+ParticleSystem::ParticleSystem(const AirSettings& air, const ParticleSettings& settings, const Box& model) : air(air), settings(settings) {
+    createStream(model);
 
     particles.resize(layerAges.size() * starts.size());
-    trails = std::make_unique<Trails>(particles.size());
+    trails = std::make_unique<Trails>(particles.size(), glm::length(streamVelocity), model.longestSide());
     for (size_t layer = 0; layer < layerAges.size(); layer++) startLayer(layer);
 
     glGenVertexArrays(1, &VAO);
@@ -71,7 +71,7 @@ ParticleSystem::~ParticleSystem() {
     glDeleteVertexArrays(1, &VAO);
 }
 
-void ParticleSystem::createStream() {
+void ParticleSystem::createStream(const Box& model) {
 
     // Speed the undisturbed air settles at
     streamVelocity = air.velocity;
@@ -85,9 +85,13 @@ void ParticleSystem::createStream() {
     glm::vec3 right = vertical ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::normalize(glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f)));
     glm::vec3 up = glm::normalize(glm::cross(right, forward));
 
+    // Box around the model above the ground, at least one step away so that nothing starts inside the model
+    Box box = model.grown(std::max(settings.margin, speed * timeStep));
+    box.min.y = std::max(box.min.y, 0.0f);
+
     // Size of the box as seen from the wind
-    glm::vec3 center(0.0f, settings.startHeight / 2.0f, 0.0f);
-    glm::vec3 halfSize(settings.halfWidth, settings.startHeight / 2.0f, settings.halfDepth);
+    glm::vec3 center = box.center();
+    glm::vec3 halfSize = box.halfSize();
     float halfLength = glm::dot(glm::abs(forward), halfSize);
     int columns = glm::dot(glm::abs(right), halfSize) / settings.spacing;
     int rows = glm::dot(glm::abs(up), halfSize) / settings.spacing;
@@ -225,13 +229,13 @@ void ParticleSystem::updateParticle(int i, float dt, float pullTime) {
     }
 }
 
-void ParticleSystem::draw() {
+void ParticleSystem::draw(const Box& visible) {
     if (!showParticles) return;
 
     std::vector<glm::vec3> points;
     for (const Particle& p : particles) {
-        bool cutOff = std::abs(p.pos.x) > cutoffX || std::abs(p.pos.z) > cutoffZ;
-        if (p.flying && !cutOff) points.push_back(p.pos);
+        bool inside = glm::clamp(p.pos, visible.min, visible.max) == p.pos;
+        if (p.flying && inside) points.push_back(p.pos);
     }
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
