@@ -162,16 +162,17 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
 
         trails->begin(i, p.vel);
 
-        glm::vec3 surface = p.pos + move * hit.time;
-        glm::vec3 relative = p.vel - touched->surfaceVelocity(surface, dt);
+        // The surface only takes away the velocity towards it
+        p.pos += move * hit.time;
+        glm::vec3 relative = p.vel - touched->surfaceVelocity(p.pos, dt);
         p.vel -= std::min(glm::dot(relative, hit.normal), 0.0f) * hit.normal;
 
-        glm::vec3 contact = surface + hit.normal * surfaceGap;
-        if (!findHit(p.pos, contact).found) {
-            p.pos = contact;
-            if (!only) trails->moveTo(i, p.pos, p.vel);
-        }
+        // Keep a small gap where there is space for it
+        glm::vec3 contact = p.pos + hit.normal * surfaceGap;
+        if (!findHit(p.pos, contact).found) p.pos = contact;
+        if (!only) trails->moveTo(i, p.pos, p.vel);
 
+        // Slide along the surface with the rest of the move
         move *= 1.0f - hit.time;
         move -= glm::dot(move, hit.normal) * hit.normal;
     }
@@ -180,6 +181,9 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
 void ParticleSystem::update(float dt) { // This was done by Claude
     trails->time += dt;
     for (Collider& collider : colliders) collider.update();
+
+    // The pull of the air gets weaker during a step, this makes the resulting velocity exact
+    float pullTime = airPull > 0.0f ? -std::expm1(-airPull * dt) / airPull : dt;
 
     for (size_t layer = 0; layer < layerAges.size(); layer++) {
         layerAges[layer] += dt;
@@ -191,12 +195,12 @@ void ParticleSystem::update(float dt) { // This was done by Claude
 
         size_t first = layer * starts.size();
         for (size_t i = first; i < first + starts.size(); i++) {
-            if (particles[i].flying) updateParticle(i, dt);
+            if (particles[i].flying) updateParticle(i, dt, pullTime);
         }
     }
 }
 
-void ParticleSystem::updateParticle(int i, float dt) {
+void ParticleSystem::updateParticle(int i, float dt, float pullTime) {
     Particle& p = particles[i];
 
     // Moving objects push the particle
@@ -207,8 +211,9 @@ void ParticleSystem::updateParticle(int i, float dt) {
     }
 
     // The air carries the particle, at most down to the ground
-    p.vel += (acceleration + (airVelocity - p.vel) * airPull) * dt;
-    glm::vec3 move = p.vel * dt;
+    glm::vec3 velocityBefore = p.vel;
+    p.vel += (acceleration + (airVelocity - p.vel) * airPull) * pullTime;
+    glm::vec3 move = (velocityBefore + p.vel) / 2.0f * dt;
     if (p.pos.y + move.y < 0.0f) move *= std::max(p.pos.y, 0.0f) / -move.y;
     moveParticle(i, p.pos, move, nullptr, dt);
     trails->moveTo(i, p.pos, p.vel);

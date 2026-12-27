@@ -70,6 +70,6 @@ struct ParticleSystem {
 private:
     void createStream();
     void startLayer(size_t layer);
-    void updateParticle(int i, float dt);
+    void updateParticle(int i, float dt, float pullTime);
     void moveParticle(int i, glm::vec3 from, glm::vec3 move, const Collider* only, float dt);
 };

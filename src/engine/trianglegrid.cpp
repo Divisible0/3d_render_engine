@@ -59,15 +59,18 @@ static void checkTriangle(glm::vec3 from, glm::vec3 to, const Triangle& t, float
     if (length == 0.0f) return;
     n /= length;
 
-    float d0 = glm::dot(from - t.a, n);
-    float d1 = glm::dot(to - t.a, n);
-    bool crossed = (d0 > 0.0f && d1 <= 0.0f) || (d0 < 0.0f && d1 >= 0.0f);
-    if (!crossed) return;
+    // Distances to the surface, positive on the side the path starts on
+    float side = glm::dot(from - t.a, n) < 0.0f ? -1.0f : 1.0f;
+    float d0 = side * glm::dot(from - t.a, n);
+    float d1 = side * glm::dot(to - t.a, n);
 
-    float time = d0 / (d0 - d1);
+    // Hit slightly before the surface, so that rounding errors never end up behind it
+    if (d1 >= tolerance || d1 >= d0) return;
+    float time = std::max(d0 - tolerance, 0.0f) / (d0 - d1);
     if (nearest.found && time >= nearest.time) return;
 
     glm::vec3 point = from + (to - from) * time;
+    point -= glm::dot(point - t.a, n) * n;
     auto outside = [&](glm::vec3 start, glm::vec3 end) {
         glm::vec3 edge = end - start;
         return glm::dot(glm::cross(edge, point - start), n) < -tolerance * glm::length(edge);
@@ -78,7 +81,7 @@ static void checkTriangle(glm::vec3 from, glm::vec3 to, const Triangle& t, float
     glm::vec3 high = glm::max(t.a, glm::max(t.b, t.c)) + tolerance;
     if (glm::any(glm::lessThan(point, low)) || glm::any(glm::greaterThan(point, high))) return;
 
-    nearest = {true, time, d0 > 0.0f ? n : -n};
+    nearest = {true, time, side * n};
 }
 
 Hit TriangleGrid::findHit(glm::vec3 from, glm::vec3 to) const {
