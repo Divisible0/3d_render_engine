@@ -4,6 +4,7 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 #include "engine/object.h"
+#include "engine/simulation.h"
 #include "engine/trails.h"
 #include "engine/trianglegrid.h"
 
@@ -30,20 +31,10 @@ struct Collider {
 };
 
 struct ParticleSystem {
+    AirSettings air;
+    ParticleSettings settings;
 
-    // Air
-    glm::vec3 acceleration = glm::vec3(0.0f, 1.5f, 0.0f);
-    glm::vec3 airVelocity = glm::vec3(0.0f, -10.0f, 0.0f);
-    float airPull = 1.0f;
-
-    // Box filled with particles
-    float startHeight = 60.0f;
-    float halfWidth = 5.0f;
-    float halfDepth = 3.0f;
-    float spacing = 0.25f;
-    float layerSpacing = 5.0f;
-
-    // Calculated from the values above: every layer has the same starts but its own age
+    // Calculated from the settings: every layer has the same starts but its own age
     glm::vec3 streamVelocity;
     float lifetime = 0.0f;
     std::vector<glm::vec3> starts;
@@ -56,7 +47,7 @@ struct ParticleSystem {
     unsigned int VAO;
     unsigned int VBO;
 
-    ParticleSystem();
+    ParticleSystem(const AirSettings& air, const ParticleSettings& settings);
     ~ParticleSystem();
 
     ParticleSystem(const ParticleSystem&) = delete;

@@ -1,4 +1,5 @@
 #include "engine/engine.h"
+#include "engine/objloader.h"
 #include "engine/shader.h"
 #include "engine/style.h"
 #include <algorithm>
@@ -6,7 +7,7 @@
 #include <iostream>
 #include <glm/gtc/type_ptr.hpp>
 
-Engine::Engine() {
+Engine::Engine(const Simulation& simulation) {
 
     if (!glfwInit()) {
         std::cout << "GLFW didn't start" << std::endl;
@@ -65,7 +66,8 @@ Engine::Engine() {
     );
 
     grid = std::make_unique<Grid>();
-    particles = std::make_unique<ParticleSystem>();
+    particles = std::make_unique<ParticleSystem>(simulation.air, simulation.particles);
+    addModel(simulation.model);
 
 }
 
@@ -78,6 +80,15 @@ Engine::~Engine() {
     glDeleteProgram(particleShader);
     glDeleteProgram(trailShader);
     glfwTerminate(); 
+}
+
+void Engine::addModel(const ModelSettings& model) {
+    auto object = std::make_unique<Object>(loadObject(model.file));
+    object->position = model.position;
+    object->rotation = model.rotation;
+    object->turning = model.turning;
+    object->scale = glm::vec3(model.scale);
+    addObject(std::move(object));
 }
 
 void Engine::addObject(std::unique_ptr<Object> object) {

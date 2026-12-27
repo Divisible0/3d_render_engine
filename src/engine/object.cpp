@@ -29,6 +29,10 @@ void Object::rotate(float phi, float theta, float psi) {
     rotation += glm::vec3(phi, theta, psi);
 }
 
+void Object::update(float dt) {
+    rotation += turning * dt;
+}
+
 glm::mat4 Object::modelMatrix() const {
     glm::mat4 model(1.0f);
     model = glm::translate(model, position);

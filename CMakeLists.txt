@@ -29,7 +29,7 @@ add_executable(
     src/engine/particles.cpp
     src/engine/trianglegrid.cpp
     src/engine/trails.cpp
-    src/objects/sls.cpp
+    src/engine/simulation.cpp
     )
 target_include_directories(3d_render_engine PRIVATE src)
 target_compile_definitions(3d_render_engine PRIVATE ROOT_DIR="${CMAKE_SOURCE_DIR}/")

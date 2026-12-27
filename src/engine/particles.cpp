@@ -50,7 +50,7 @@ glm::vec3 Collider::surfaceVelocity(glm::vec3 point, float dt) const {
 }
 
 
-ParticleSystem::ParticleSystem() {
+ParticleSystem::ParticleSystem(const AirSettings& air, const ParticleSettings& settings) : air(air), settings(settings) {
     createStream();
 
     particles.resize(layerAges.size() * starts.size());
@@ -74,8 +74,8 @@ ParticleSystem::~ParticleSystem() {
 void ParticleSystem::createStream() {
 
     // Speed the undisturbed air settles at
-    streamVelocity = airVelocity;
-    if (airPull > 0.0f) streamVelocity += acceleration / airPull;
+    streamVelocity = air.velocity;
+    if (air.pull > 0.0f) streamVelocity += air.acceleration / air.pull;
     float speed = glm::length(streamVelocity);
     if (speed == 0.0f) return;
 
@@ -86,21 +86,21 @@ void ParticleSystem::createStream() {
     glm::vec3 up = glm::normalize(glm::cross(right, forward));
 
     // Size of the box as seen from the wind
-    glm::vec3 center(0.0f, startHeight / 2.0f, 0.0f);
-    glm::vec3 halfSize(halfWidth, startHeight / 2.0f, halfDepth);
+    glm::vec3 center(0.0f, settings.startHeight / 2.0f, 0.0f);
+    glm::vec3 halfSize(settings.halfWidth, settings.startHeight / 2.0f, settings.halfDepth);
     float halfLength = glm::dot(glm::abs(forward), halfSize);
-    int columns = glm::dot(glm::abs(right), halfSize) / spacing;
-    int rows = glm::dot(glm::abs(up), halfSize) / spacing;
+    int columns = glm::dot(glm::abs(right), halfSize) / settings.spacing;
+    int rows = glm::dot(glm::abs(up), halfSize) / settings.spacing;
 
     for (int column = -columns; column <= columns; column++) {
         for (int row = -rows; row <= rows; row++) {
-            starts.push_back(center - forward * halfLength + (right * float(column) + up * float(row)) * spacing);
+            starts.push_back(center - forward * halfLength + (right * float(column) + up * float(row)) * settings.spacing);
         }
     }
 
     // Time to cross the box, plus some for particles slowed by a collision
-    lifetime = 2.0f * halfLength / speed + std::min(2.0f / airPull, 10.0f);
-    for (float age = 0.0f; age < lifetime; age += layerSpacing / speed) layerAges.push_back(age);
+    lifetime = 2.0f * halfLength / speed + std::min(2.0f / air.pull, 10.0f);
+    for (float age = 0.0f; age < lifetime; age += settings.layerSpacing / speed) layerAges.push_back(age);
 }
 
 void ParticleSystem::startLayer(size_t layer) {
@@ -183,7 +183,7 @@ void ParticleSystem::update(float dt) { // This was done by Claude
     for (Collider& collider : colliders) collider.update();
 
     // The pull of the air gets weaker during a step, this makes the resulting velocity exact
-    float pullTime = airPull > 0.0f ? -std::expm1(-airPull * dt) / airPull : dt;
+    float pullTime = air.pull > 0.0f ? -std::expm1(-air.pull * dt) / air.pull : dt;
 
     for (size_t layer = 0; layer < layerAges.size(); layer++) {
         layerAges[layer] += dt;
@@ -212,7 +212,7 @@ void ParticleSystem::updateParticle(int i, float dt, float pullTime) {
 
     // The air carries the particle, at most down to the ground
     glm::vec3 velocityBefore = p.vel;
-    p.vel += (acceleration + (airVelocity - p.vel) * airPull) * pullTime;
+    p.vel += (air.acceleration + (air.velocity - p.vel) * air.pull) * pullTime;
     glm::vec3 move = (velocityBefore + p.vel) / 2.0f * dt;
     if (p.pos.y + move.y < 0.0f) move *= std::max(p.pos.y, 0.0f) / -move.y;
     moveParticle(i, p.pos, move, nullptr, dt);

@@ -8,6 +8,7 @@
 #include "engine/object.h"
 #include "engine/grid.h"
 #include "engine/particles.h"
+#include "engine/simulation.h"
 
 struct Engine {
     GLFWwindow* window;
@@ -31,9 +32,10 @@ struct Engine {
     unsigned int particleShader;
     unsigned int trailShader;
 
-    Engine();
+    Engine(const Simulation& simulation);
     ~Engine();
 
+    void addModel(const ModelSettings& model);
     void addObject(std::unique_ptr<Object> object);
     void removeObject(Object* object);
 

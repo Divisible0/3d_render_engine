@@ -1,0 +1,20 @@
+# SLS standing upright, air flowing from the nose to the engines
+
+[model]
+file         = assets/obj/sls/sls.obj
+position     = 0 0 0
+rotation     = 0 0 0       # degrees around x, y and z
+turning      = 0 0 0       # degrees per second
+scale        = 0.5
+
+[air]
+velocity     = 0 -10 0
+acceleration = 0 1.5 0
+pull         = 1           # how quickly particles follow the air
+
+[particles]
+startHeight  = 60          # box filled with particles
+halfWidth    = 5
+halfDepth    = 3
+spacing      = 0.25        # between particles in a layer
+layerSpacing = 5           # between layers

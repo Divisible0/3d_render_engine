@@ -13,6 +13,8 @@ The math behind the engine is documented in [math](math/README.md).
 - [GLEW](https://glew.sourceforge.net/) (OpenGL function loading)
 - [GLM](https://github.com/g-truc/glm) (vector and matrix math)
 
+Without an argument the program starts `simulations/sls.txt`. To start another simulation, pass its file: `3d_render_engine path/to/file.txt`.
+
 Shaders and models are loaded from the source folder, so configure the build again if you move the project. Drag to orbit, Shift + drag or right drag to pan and scroll to zoom.
 
 
@@ -20,7 +22,7 @@ Shaders and models are loaded from the source folder, so configure the build aga
 
 
 `src/engine/` engine, camera, meshes, shaders and OBJ loader \
-`src/objects/` objects in the scene \
+`simulations/` settings of each simulation: model, air and particles \
 `shaders/` GLSL vertex and fragment shaders \
 `assets/` models and images \
 `math/` documentation of the math 

@@ -1,10 +1,8 @@
-#include <memory>
 #include "engine/engine.h"
-#include "objects/sls.h"
+#include "engine/simulation.h"
 
-int main() {
-    Engine engine;
-    engine.addObject(std::make_unique<SLS>());
+int main(int argc, char** argv) {
+    Engine engine(loadSimulation(argc > 1 ? argv[1] : ROOT_DIR "simulations/sls.txt"));
     engine.run();
     return 0;
 }
