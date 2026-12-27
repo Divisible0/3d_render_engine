@@ -35,9 +35,14 @@ struct ParticleSystem {
     std::vector<Particle> particles;
     std::unique_ptr<Trails> trails;
     std::vector<Collider> colliders;
-    glm::vec3 acceleration = glm::vec3(0.0f, -9.81f, 0.0f);
+    glm::vec3 acceleration = glm::vec3(0.0f, 0.0f, 0.0f);
+    glm::vec3 airVelocity = glm::vec3(0.0f, -10.0f, 0.0f);
+    float airPull = 1.0f;
 
-    float maxSpeed = 36.0f;
+    bool showParticles = false;
+    float startHeight = 60.0f;
+    float trailLead = 3.0f;
+    float maxSpeed = 10.0f;
     float cutoffX = 10.0f;
     float cutoffZ = 10.0f;
 

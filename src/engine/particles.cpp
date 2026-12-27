@@ -53,15 +53,17 @@ glm::vec3 Collider::surfaceVelocity(glm::vec3 point, float dt) const {
 ParticleSystem::ParticleSystem() {
 
     const float spacing = 0.5f;
+    const float spacingY = 5.0f;
     const float halfWidth = 5.0f;
     const float halfDepth = 3.0f;
-    const glm::vec3 startVelocity(0.0f, -10.0f, 0.0f);
     std::vector<TrailPoint> starts;
-    for (float x = -halfWidth; x <= halfWidth; x += spacing) {
-        for (float z = -halfDepth; z <= halfDepth; z += spacing) {
-            glm::vec3 pos(x, 60.0f, z);
-            starts.push_back({pos, glm::length(startVelocity)});
-            particles.push_back({pos, startVelocity, glm::vec4(1.0f)});
+    for (float y = startHeight; y > 0.0f; y -= spacingY) {
+        for (float x = -halfWidth; x <= halfWidth; x += spacing) {
+            for (float z = -halfDepth; z <= halfDepth; z += spacing) {
+                glm::vec3 pos(x, y, z);
+                starts.push_back({pos, glm::length(airVelocity)});
+                particles.push_back({pos, airVelocity, glm::vec4(1.0f)});
+            }
         }
     }
     trails = std::make_unique<Trails>(starts);
@@ -84,6 +86,11 @@ ParticleSystem::~ParticleSystem() {
 
 void ParticleSystem::addObject(const Object& object) {
     colliders.push_back(Collider(object));
+
+    for (Particle& p : particles) {
+        glm::vec3 top(p.pos.x, startHeight, p.pos.z);
+        if (colliders.back().findHit(top, p.pos).found) p.cutOff = true;
+    }
 }
 
 void ParticleSystem::removeObject(const Object& object) {
@@ -116,6 +123,8 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
             break;
         }
 
+        trails->begin(i, trailLead);
+
         glm::vec3 surface = p.pos + move * hit.time;
         glm::vec3 relative = p.vel - touched->surfaceVelocity(surface, dt);
         p.vel -= std::min(glm::dot(relative, hit.normal), 0.0f) * hit.normal;
@@ -144,7 +153,7 @@ void ParticleSystem::update(float dt) { // This was done by Claude
             moveParticle(i, carried, p.pos - carried, &collider, dt);
         }
 
-        p.vel += acceleration * dt;
+        p.vel += (acceleration + (airVelocity - p.vel) * airPull) * dt;
         glm::vec3 move = p.vel * dt;
         if (p.pos.y + move.y < 0.0f) move *= std::max(p.pos.y, 0.0f) / -move.y;
         moveParticle(i, p.pos, move, nullptr, dt);
@@ -161,6 +170,8 @@ void ParticleSystem::update(float dt) { // This was done by Claude
 }
 
 void ParticleSystem::draw() {
+    if (!showParticles) return;
+
     std::vector<Particle> visible;
     for (const Particle& p : particles) {
         if (!p.cutOff) visible.push_back(p);

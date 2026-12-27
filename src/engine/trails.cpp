@@ -3,7 +3,7 @@
 #include "engine/trails.h"
 #include <cstddef>
 
-static const float maxError = 0.02f;
+static const float maxError = 0.005f;
 static const float maxSpeedError = 0.3f;
 
 static void makeLineBuffer(unsigned int& VAO, unsigned int& VBO) {
@@ -22,10 +22,7 @@ Trails::Trails(const std::vector<TrailPoint>& starts) {
     makeLineBuffer(VAO, VBO);
     glBufferData(GL_ARRAY_BUFFER, starts.size() * maxPoints * sizeof(TrailPoint), nullptr, GL_DYNAMIC_DRAW);
 
-    for (size_t i = 0; i < starts.size(); i++) {
-        trails.push_back({starts[i].pos, starts[i], starts[i]});
-        store(i, starts[i]);
-    }
+    for (const TrailPoint& start : starts) trails.push_back({start.pos, start, start});
 }
 
 Trails::~Trails() {
@@ -43,8 +40,25 @@ void Trails::store(int i, TrailPoint point) {
     trail.direction = glm::vec3(0.0f);
 }
 
+void Trails::begin(int i, float lead) {
+    Trail& trail = trails[i];
+    if (trail.points > 0) return;
+
+    TrailPoint hit = trail.tip;
+    glm::vec3 path = hit.pos - trail.start;
+    float length = glm::length(path);
+    glm::vec3 first = length > lead ? hit.pos - path / length * lead : trail.start;
+
+    store(i, {first, hit.speed});
+    moveTo(i, hit);
+}
+
 void Trails::moveTo(int i, TrailPoint point) {
     Trail& trail = trails[i];
+    if (trail.points == 0) {
+        trail.tip = point;
+        return;
+    }
 
     if (trail.direction != glm::vec3(0.0f) && trail.points < maxPoints - 1) {
         glm::vec3 path = point.pos - trail.last.pos;
@@ -66,6 +80,8 @@ void Trails::moveTo(int i, TrailPoint point) {
 
 void Trails::finish(int i) {
     Trail& trail = trails[i];
+    if (trail.points == 0) return;
+
     glm::vec2 sideways(trail.tip.pos.x - trail.start.x, trail.tip.pos.z - trail.start.z);
 
     if (glm::length(sideways) < 0.01f) trail.points = 0;

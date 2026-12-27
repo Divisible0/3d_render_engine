@@ -20,7 +20,7 @@ struct Trail {
 };
 
 struct Trails {
-    static const int maxPoints = 128;
+    static const int maxPoints = 512;
     std::vector<Trail> trails;
 
     unsigned int VAO;
@@ -34,6 +34,7 @@ struct Trails {
     Trails(const Trails&) = delete;
     Trails& operator=(const Trails&) = delete;
 
+    void begin(int i, float lead);
     void moveTo(int i, TrailPoint point);
     void finish(int i);
     void draw();
