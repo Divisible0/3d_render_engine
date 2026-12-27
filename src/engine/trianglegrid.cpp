@@ -69,7 +69,8 @@ static void checkTriangle(glm::vec3 from, glm::vec3 to, const Triangle& t, float
     float time = std::max(d0 - tolerance, 0.0f) / (d0 - d1);
     if (nearest.found && time >= nearest.time) return;
 
-    glm::vec3 point = from + (to - from) * time;
+    // The triangle has to be where the path meets the surface, or below its end
+    glm::vec3 point = from + (to - from) * std::min(d0 / (d0 - d1), 1.0f);
     point -= glm::dot(point - t.a, n) * n;
     auto outside = [&](glm::vec3 start, glm::vec3 end) {
         glm::vec3 edge = end - start;
