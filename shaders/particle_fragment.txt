@@ -1,5 +1,5 @@
 #version 330 core
-# --- This was made by Claude --- #
+// --- This was made by Claude ---
 
 in vec4 fragmentColor;
 

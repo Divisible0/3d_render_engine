@@ -27,6 +27,7 @@ add_executable(
     src/engine/grid.cpp
     src/engine/camera.cpp
     src/engine/particles.cpp
+    src/engine/trianglegrid.cpp
     src/objects/sls.cpp
     )
 target_include_directories(3d_render_engine PRIVATE src)

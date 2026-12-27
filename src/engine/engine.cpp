@@ -59,7 +59,7 @@ Engine::Engine() {
     );
 
     grid = std::make_unique<Grid>();
-    particles = std::make_unique<ParticleSystem>(glm::vec3(-10, 0, -10), glm::vec3(10, 60, 10), 2.5f);
+    particles = std::make_unique<ParticleSystem>();
 
 }
 
@@ -74,6 +74,10 @@ Engine::~Engine() {
 }
 
 void Engine::run() {
+    for (auto& object : objects) {
+        particles->addObject(*object);
+    }
+
     lastFrameTime = glfwGetTime();
     while (!glfwWindowShouldClose(window)) {
 
@@ -102,6 +106,9 @@ void Engine::update(float dt) {
     for (auto& object : objects) {
         object->update(dt);
     }
+
+    particles->update(dt);
+
 }
 
 

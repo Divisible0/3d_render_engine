@@ -7,5 +7,5 @@ SLS::SLS() : Object(loadObject("assets/obj/sls/sls.obj")) {
 }
 
 void SLS::update(float dt) {
-    rotate(0.0f, rotationSpeed * dt, 0.0f);
+    // rotate(0.0f, rotationSpeed * dt, 0.0f);
 }

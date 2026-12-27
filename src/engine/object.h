@@ -4,9 +4,11 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 #include "engine/mesh.h"
+#include "engine/triangle.h"
 
 struct Object {
     std::unique_ptr<Mesh> mesh;
+    std::vector<Triangle> triangles; // in the object's own coordinates
     
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 scale = glm::vec3(1.0f);
@@ -22,6 +24,7 @@ struct Object {
     void rotate(float phi, float theta, float psi);
 
     virtual void update(float dt) {}
+    glm::mat4 modelMatrix() const;
     void draw(unsigned int shader);
 
 };
