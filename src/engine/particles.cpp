@@ -1,21 +1,67 @@
 #include "engine/particles.h"
-#include <glm/glm.hpp>
-#include <GL/glew.h>
-#include <vector>
+#include <algorithm>
+#include <cstddef>
+
+static const float surfaceGap = 0.01f;
+
+static glm::vec3 transform(const glm::mat4& matrix, glm::vec3 point) {
+    return glm::vec3(matrix * glm::vec4(point, 1.0f));
+}
+
+static float worldUnit(glm::vec3 scale) {
+    scale = glm::abs(scale);
+    return 1.0f / std::max(std::min({scale.x, scale.y, scale.z}), 0.000001f);
+}
+
+
+Collider::Collider(const Object& object) :
+    object(&object),
+    scale(object.scale),
+    grid(object.triangles, worldUnit(object.scale)),
+    toLocal(glm::inverse(object.modelMatrix())),
+    carry(1.0f),
+    carryBack(1.0f) {}
+
+void Collider::update() {
+    glm::mat4 toLocalBefore = toLocal;
+    glm::mat4 toWorld = object->modelMatrix();
+    toLocal = glm::inverse(toWorld);
+
+    moved = toLocal != toLocalBefore;
+    carry = moved ? toWorld * toLocalBefore : glm::mat4(1.0f);
+    carryBack = moved ? glm::inverse(carry) : glm::mat4(1.0f);
+
+    if (scale != object->scale) {
+        scale = object->scale;
+        grid = TriangleGrid(object->triangles, worldUnit(scale));
+    }
+}
+
+Hit Collider::findHit(glm::vec3 from, glm::vec3 to) const {
+    Hit hit = grid.findHit(transform(toLocal, from), transform(toLocal, to));
+    if (hit.found) hit.normal = glm::normalize(glm::transpose(glm::mat3(toLocal)) * hit.normal);
+    return hit;
+}
+
+glm::vec3 Collider::surfaceVelocity(glm::vec3 point, float dt) const {
+    if (!moved) return glm::vec3(0.0f);
+    return (point - transform(carryBack, point)) / dt;
+}
 
 
 ParticleSystem::ParticleSystem() {
 
-    // one flat layer above the rocket, slightly larger than it (9 wide, 4.8 deep)
     const float spacing = 0.5f;
     const float halfWidth = 5.0f;
     const float halfDepth = 3.0f;
+    std::vector<glm::vec3> starts;
     for (float x = -halfWidth; x <= halfWidth; x += spacing) {
         for (float z = -halfDepth; z <= halfDepth; z += spacing) {
-            particles.push_back({glm::vec3(x, 60.0f, z), glm::vec3(0.0f, -10.0f, 0.0f), glm::vec4(1.0f)});
-            trails.push_back({particles.back()});
+            starts.push_back(glm::vec3(x, 60.0f, z));
+            particles.push_back({starts.back(), glm::vec3(0.0f, -10.0f, 0.0f), glm::vec4(1.0f)});
         }
     }
+    trails = std::make_unique<Trails>(starts);
 
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
@@ -31,61 +77,81 @@ ParticleSystem::ParticleSystem() {
 ParticleSystem::~ParticleSystem() {
     glDeleteBuffers(1, &VBO);
     glDeleteVertexArrays(1, &VAO);
-};
-
-
-void ParticleSystem::addObject(const Object& object) {
-    colliders.push_back({&object, TriangleGrid(object.triangles)});
 }
 
-// first surface of any object on the straight path between two points
-Hit ParticleSystem::findHit(glm::vec3 from, glm::vec3 to) const {
-    Hit nearest;
-    for (const Collider& collider : colliders) {
-        // move the path into the object's coordinates instead of moving all its triangles
-        glm::mat4 toLocal = glm::inverse(collider.object->modelMatrix());
-        Hit hit = collider.grid.findHit(glm::vec3(toLocal * glm::vec4(from, 1.0f)), glm::vec3(toLocal * glm::vec4(to, 1.0f)));
+void ParticleSystem::addObject(const Object& object) {
+    colliders.push_back(Collider(object));
+}
 
-        if (hit.found && (!nearest.found || hit.time < nearest.time)) {
-            nearest = hit;
-            nearest.normal = glm::normalize(glm::transpose(glm::mat3(toLocal)) * hit.normal); // back to the world
+void ParticleSystem::removeObject(const Object& object) {
+    colliders.erase(std::remove_if(colliders.begin(), colliders.end(),
+        [&](const Collider& collider) { return collider.object == &object; }), colliders.end());
+}
+
+void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const Collider* only, float dt) {
+    Particle& p = particles[i];
+    p.pos = from;
+
+    const Collider* touched = nullptr;
+    auto findHit = [&](glm::vec3 start, glm::vec3 end) {
+        Hit nearest;
+        for (const Collider& collider : colliders) {
+            if (only && only != &collider) continue;
+            Hit hit = collider.findHit(start, end);
+            if (hit.found && (!nearest.found || hit.time < nearest.time)) {
+                nearest = hit;
+                touched = &collider;
+            }
         }
+        return nearest;
+    };
+
+    for (int bounce = 0; bounce < 5; bounce++) {
+        Hit hit = findHit(p.pos, p.pos + move);
+        if (!hit.found) {
+            p.pos += move;
+            break;
+        }
+
+        glm::vec3 surface = p.pos + move * hit.time;
+        glm::vec3 relative = p.vel - touched->surfaceVelocity(surface, dt);
+        p.vel -= std::min(glm::dot(relative, hit.normal), 0.0f) * hit.normal;
+
+        glm::vec3 contact = surface + hit.normal * surfaceGap;
+        if (!findHit(p.pos, contact).found) {
+            p.pos = contact;
+            if (!only) trails->moveTo(i, p.pos);
+        }
+
+        move *= 1.0f - hit.time;
+        move -= glm::dot(move, hit.normal) * hit.normal;
     }
-    return nearest;
 }
 
 void ParticleSystem::update(float dt) { // This was done by Claude
+    for (Collider& collider : colliders) collider.update();
+
     for (size_t i = 0; i < particles.size(); i++) {
         Particle& p = particles[i];
-        if (p.pos.y <= 0.0f) continue;
+        if (p.landed) continue;
 
-        auto remember = [&]() {
-            if (glm::distance(p.pos, trails[i].back().pos) > 0.02f) trails[i].push_back(p);
-        };
+        for (const Collider& collider : colliders) {
+            if (!collider.moved) continue;
+            glm::vec3 carried = transform(collider.carry, p.pos);
+            moveParticle(i, carried, p.pos - carried, &collider, dt);
+        }
 
         p.vel += acceleration * dt;
         glm::vec3 move = p.vel * dt;
+        if (p.pos.y + move.y < 0.0f) move *= std::max(p.pos.y, 0.0f) / -move.y;
+        moveParticle(i, p.pos, move, nullptr, dt);
 
-        for (int bounce = 0; bounce < 5; bounce++) {
-            Hit hit = findHit(p.pos, p.pos + move);
-            if (!hit.found) {
-                p.pos += move;
-                break;
-            }
-
-            glm::vec3 contact = p.pos + move * hit.time + hit.normal * 0.01f;
-            if (!findHit(p.pos, contact).found) {
-                p.pos = contact;
-                remember();
-            }
-
-            // slide along the surface: remove the part going into it
-            move *= 1.0f - hit.time;
-            move -= glm::dot(move, hit.normal) * hit.normal;
-            p.vel -= glm::dot(p.vel, hit.normal) * hit.normal;
+        if (p.pos.y < 0.001f) {
+            p.pos.y = 0.0f;
+            p.landed = true;
         }
-
-        remember();
+        trails->moveTo(i, p.pos);
+        if (p.landed) trails->finish(i);
     }
 }
 
@@ -96,8 +162,5 @@ void ParticleSystem::draw() {
     glPointSize(5.0f);
     glDrawArrays(GL_POINTS, 0, particles.size());
 
-    for (const std::vector<Particle>& trail : trails) {
-        glBufferData(GL_ARRAY_BUFFER, trail.size() * sizeof(Particle), trail.data(), GL_DYNAMIC_DRAW);
-        glDrawArrays(GL_LINE_STRIP, 0, trail.size());
-    }
+    trails->draw();
 }

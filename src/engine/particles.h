@@ -1,26 +1,38 @@
 #pragma once
-#include <glm/glm.hpp>
+#include <memory>
 #include <vector>
-#include <glm/gtc/type_ptr.hpp>
 #include <GL/glew.h>
+#include <glm/glm.hpp>
 #include "engine/object.h"
+#include "engine/trails.h"
 #include "engine/trianglegrid.h"
 
 struct Particle {
     glm::vec3 pos;
     glm::vec3 vel;
     glm::vec4 color;
+    bool landed = false;
 };
 
-// something particles collide with
 struct Collider {
     const Object* object;
-    TriangleGrid grid; // in the object's own coordinates
+    glm::vec3 scale;
+    TriangleGrid grid;
+
+    glm::mat4 toLocal;
+    glm::mat4 carry;
+    glm::mat4 carryBack;
+    bool moved = false;
+
+    Collider(const Object& object);
+    void update();
+    Hit findHit(glm::vec3 from, glm::vec3 to) const;
+    glm::vec3 surfaceVelocity(glm::vec3 point, float dt) const;
 };
 
 struct ParticleSystem {
     std::vector<Particle> particles;
-    std::vector<std::vector<Particle>> trails; // every position each particle has been at
+    std::unique_ptr<Trails> trails;
     std::vector<Collider> colliders;
     glm::vec3 acceleration = glm::vec3(0.0f, -9.81f, 0.0f);
 
@@ -30,8 +42,14 @@ struct ParticleSystem {
     ParticleSystem();
     ~ParticleSystem();
 
+    ParticleSystem(const ParticleSystem&) = delete;
+    ParticleSystem& operator=(const ParticleSystem&) = delete;
+
     void addObject(const Object& object);
-    Hit findHit(glm::vec3 from, glm::vec3 to) const;
+    void removeObject(const Object& object);
     void update(float dt);
     void draw();
+
+private:
+    void moveParticle(int i, glm::vec3 from, glm::vec3 move, const Collider* only, float dt);
 };

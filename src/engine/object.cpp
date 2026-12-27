@@ -7,7 +7,6 @@ Object::Object(const std::vector<float>& vertices, GLenum m) {
     mesh = std::make_unique<Mesh>(vertices, m);
 
     if (m != GL_TRIANGLES) return;
-    // 3 corners of 10 floats each, position first
     for (size_t i = 0; i + 29 < vertices.size(); i += 30) {
         auto corner = [&](size_t j) { return glm::vec3(vertices[j], vertices[j + 1], vertices[j + 2]); };
         triangles.push_back({corner(i), corner(i + 10), corner(i + 20)});

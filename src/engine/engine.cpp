@@ -73,11 +73,18 @@ Engine::~Engine() {
     glfwTerminate(); 
 }
 
-void Engine::run() {
-    for (auto& object : objects) {
-        particles->addObject(*object);
-    }
+void Engine::addObject(std::unique_ptr<Object> object) {
+    particles->addObject(*object);
+    objects.push_back(std::move(object));
+}
 
+void Engine::removeObject(Object* object) {
+    particles->removeObject(*object);
+    objects.erase(std::remove_if(objects.begin(), objects.end(),
+        [&](const std::unique_ptr<Object>& o) { return o.get() == object; }), objects.end());
+}
+
+void Engine::run() {
     lastFrameTime = glfwGetTime();
     while (!glfwWindowShouldClose(window)) {
 
@@ -103,12 +110,15 @@ void Engine::run() {
 void Engine::update(float dt) {
     updateCamera();
 
-    for (auto& object : objects) {
-        object->update(dt);
+    const float step = 1.0f / 120.0f;
+    unsimulatedTime += dt;
+    while (unsimulatedTime >= step) {
+        unsimulatedTime -= step;
+        for (auto& object : objects) {
+            object->update(step);
+        }
+        particles->update(step);
     }
-
-    particles->update(dt);
-
 }
 
 

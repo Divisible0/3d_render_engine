@@ -8,7 +8,7 @@
 
 struct Object {
     std::unique_ptr<Mesh> mesh;
-    std::vector<Triangle> triangles; // in the object's own coordinates
+    std::vector<Triangle> triangles;
     
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 scale = glm::vec3(1.0f);

@@ -25,12 +25,16 @@ struct Engine {
     unsigned int shader;
     unsigned int gridShader;
     double lastFrameTime;
+    float unsimulatedTime = 0.0f;
 
     std::unique_ptr<ParticleSystem> particles;
     unsigned int particleShader;
 
     Engine();
     ~Engine();
+
+    void addObject(std::unique_ptr<Object> object);
+    void removeObject(Object* object);
 
     void run();
     void update(float dt);
