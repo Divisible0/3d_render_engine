@@ -187,6 +187,7 @@ void Engine::drawTrails() {
     glUseProgram(trailShader);
     updateProjection(trailShader);
     glUniform3fv(glGetUniformLocation(trailShader, "colormap"), colormapSize, glm::value_ptr(colormap[0]));
+    glUniform1i(glGetUniformLocation(trailShader, "colormapSize"), colormapSize);
     glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), particles->maxSpeed);
     particles->trails->draw();
 }
