@@ -12,6 +12,7 @@ struct Particle {
     glm::vec3 vel;
     glm::vec4 color;
     bool landed = false;
+    bool cutOff = false;
 };
 
 struct Collider {
@@ -35,6 +36,10 @@ struct ParticleSystem {
     std::unique_ptr<Trails> trails;
     std::vector<Collider> colliders;
     glm::vec3 acceleration = glm::vec3(0.0f, -9.81f, 0.0f);
+
+    float maxSpeed = 36.0f;
+    float cutoffX = 10.0f;
+    float cutoffZ = 10.0f;
 
     unsigned int VAO;
     unsigned int VBO;

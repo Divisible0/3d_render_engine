@@ -1,5 +1,6 @@
 #include "engine/particles.h"
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 
 static const float surfaceGap = 0.01f;
@@ -54,11 +55,13 @@ ParticleSystem::ParticleSystem() {
     const float spacing = 0.5f;
     const float halfWidth = 5.0f;
     const float halfDepth = 3.0f;
-    std::vector<glm::vec3> starts;
+    const glm::vec3 startVelocity(0.0f, -10.0f, 0.0f);
+    std::vector<TrailPoint> starts;
     for (float x = -halfWidth; x <= halfWidth; x += spacing) {
         for (float z = -halfDepth; z <= halfDepth; z += spacing) {
-            starts.push_back(glm::vec3(x, 60.0f, z));
-            particles.push_back({starts.back(), glm::vec3(0.0f, -10.0f, 0.0f), glm::vec4(1.0f)});
+            glm::vec3 pos(x, 60.0f, z);
+            starts.push_back({pos, glm::length(startVelocity)});
+            particles.push_back({pos, startVelocity, glm::vec4(1.0f)});
         }
     }
     trails = std::make_unique<Trails>(starts);
@@ -120,7 +123,7 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
         glm::vec3 contact = surface + hit.normal * surfaceGap;
         if (!findHit(p.pos, contact).found) {
             p.pos = contact;
-            if (!only) trails->moveTo(i, p.pos);
+            if (!only) trails->moveTo(i, {p.pos, glm::length(p.vel)});
         }
 
         move *= 1.0f - hit.time;
@@ -133,7 +136,7 @@ void ParticleSystem::update(float dt) { // This was done by Claude
 
     for (size_t i = 0; i < particles.size(); i++) {
         Particle& p = particles[i];
-        if (p.landed) continue;
+        if (p.landed || p.cutOff) continue;
 
         for (const Collider& collider : colliders) {
             if (!collider.moved) continue;
@@ -150,17 +153,22 @@ void ParticleSystem::update(float dt) { // This was done by Claude
             p.pos.y = 0.0f;
             p.landed = true;
         }
-        trails->moveTo(i, p.pos);
-        if (p.landed) trails->finish(i);
+        p.cutOff = std::abs(p.pos.x) > cutoffX || std::abs(p.pos.z) > cutoffZ;
+
+        trails->moveTo(i, {p.pos, glm::length(p.vel)});
+        if (p.landed || p.cutOff) trails->finish(i);
     }
 }
 
 void ParticleSystem::draw() {
+    std::vector<Particle> visible;
+    for (const Particle& p : particles) {
+        if (!p.cutOff) visible.push_back(p);
+    }
+
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, particles.size() * sizeof(Particle), particles.data(), GL_DYNAMIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, visible.size() * sizeof(Particle), visible.data(), GL_DYNAMIC_DRAW);
     glBindVertexArray(VAO);
     glPointSize(5.0f);
-    glDrawArrays(GL_POINTS, 0, particles.size());
-
-    trails->draw();
+    glDrawArrays(GL_POINTS, 0, visible.size());
 }

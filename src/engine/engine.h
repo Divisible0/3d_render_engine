@@ -29,6 +29,7 @@ struct Engine {
 
     std::unique_ptr<ParticleSystem> particles;
     unsigned int particleShader;
+    unsigned int trailShader;
 
     Engine();
     ~Engine();
@@ -44,4 +45,5 @@ struct Engine {
     void updateProjection(unsigned int program);
     void updateLight();
     void drawParticles();
+    void drawTrails();
 };

@@ -5,11 +5,17 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 
+struct TrailPoint {
+    glm::vec3 pos;
+    float speed;
+};
+
 struct Trail {
     glm::vec3 start;
-    glm::vec3 last;
-    glm::vec3 tip;
+    TrailPoint last;
+    TrailPoint tip;
     glm::vec3 direction = glm::vec3(0.0f);
+    float speedChange = 0.0f;
     int points = 0;
 };
 
@@ -22,23 +28,23 @@ struct Trails {
     unsigned int tipVAO;
     unsigned int tipVBO;
 
-    Trails(const std::vector<glm::vec3>& starts);
+    Trails(const std::vector<TrailPoint>& starts);
     ~Trails();
 
     Trails(const Trails&) = delete;
     Trails& operator=(const Trails&) = delete;
 
-    void moveTo(int i, glm::vec3 pos);
+    void moveTo(int i, TrailPoint point);
     void finish(int i);
     void draw();
 
 private:
     struct NewPoint {
         int index;
-        glm::vec3 pos;
+        TrailPoint point;
     };
     std::vector<NewPoint> newPoints;
 
-    void store(int i, glm::vec3 pos);
+    void store(int i, TrailPoint point);
     void upload();
 };

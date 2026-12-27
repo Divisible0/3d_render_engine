@@ -1,4 +1,5 @@
 #include "engine/engine.h"
+#include "engine/colormap.h"
 #include "engine/shader.h"
 #include <algorithm>
 #include <cstdlib>
@@ -58,6 +59,11 @@ Engine::Engine() {
         ROOT_DIR "shaders/particle_fragment.txt"
     );
 
+    trailShader = make_shader(
+        ROOT_DIR "shaders/trail_vertex.txt",
+        ROOT_DIR "shaders/trail_fragment.txt"
+    );
+
     grid = std::make_unique<Grid>();
     particles = std::make_unique<ParticleSystem>();
 
@@ -70,6 +76,7 @@ Engine::~Engine() {
     glDeleteProgram(shader);
     glDeleteProgram(gridShader);
     glDeleteProgram(particleShader);
+    glDeleteProgram(trailShader);
     glfwTerminate(); 
 }
 
@@ -100,6 +107,7 @@ void Engine::run() {
         updateLight();
         draw();
         drawParticles();
+        drawTrails();
         drawGrid();
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -173,6 +181,14 @@ void Engine::drawParticles() {
     glm::mat4 model(1.0f);
     glUniformMatrix4fv(glGetUniformLocation(particleShader, "model"), 1, GL_FALSE, glm::value_ptr(model));
     particles->draw();
+}
+
+void Engine::drawTrails() {
+    glUseProgram(trailShader);
+    updateProjection(trailShader);
+    glUniform3fv(glGetUniformLocation(trailShader, "colormap"), colormapSize, glm::value_ptr(colormap[0]));
+    glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), particles->maxSpeed);
+    particles->trails->draw();
 }
 
 void Engine::updateProjection(unsigned int program) {

@@ -1,0 +1,14 @@
+#version 330 core
+// --- This was made by Claude ---
+
+in float speed;
+
+out vec4 screenColor;
+uniform vec3 colormap[5];
+uniform float maxSpeed;
+
+void main() {
+    float value = clamp(speed / maxSpeed, 0.0, 1.0) * 4.0;
+    int i = min(int(value), 3);
+    screenColor = vec4(mix(colormap[i], colormap[i + 1], value - float(i)), 1.0);
+}
