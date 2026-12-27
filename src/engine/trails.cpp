@@ -15,6 +15,8 @@ static void makeLineBuffer(unsigned int& VAO, unsigned int& VBO) {
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, sizeof(TrailPoint), (void*)offsetof(TrailPoint, speed));
     glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(TrailPoint), (void*)offsetof(TrailPoint, time));
+    glEnableVertexAttribArray(2);
 }
 
 Trails::Trails(const std::vector<TrailPoint>& starts) {
@@ -22,7 +24,7 @@ Trails::Trails(const std::vector<TrailPoint>& starts) {
     makeLineBuffer(VAO, VBO);
     glBufferData(GL_ARRAY_BUFFER, starts.size() * maxPoints * sizeof(TrailPoint), nullptr, GL_DYNAMIC_DRAW);
 
-    for (const TrailPoint& start : starts) trails.push_back({start.pos, start, start});
+    for (const TrailPoint& start : starts) trails.push_back({start, start, start});
 }
 
 Trails::~Trails() {
@@ -40,22 +42,34 @@ void Trails::store(int i, TrailPoint point) {
     trail.direction = glm::vec3(0.0f);
 }
 
+void Trails::restart(int i, TrailPoint start) {
+    trails[i].start = start;
+    trails[i].tip = start;
+}
+
 void Trails::begin(int i, float lead) {
     Trail& trail = trails[i];
-    if (trail.points > 0) return;
+    if (trail.tracing) return;
+    trail.tracing = true;
+    trail.points = 0;
 
     TrailPoint hit = trail.tip;
-    glm::vec3 path = hit.pos - trail.start;
-    float length = glm::length(path);
-    glm::vec3 first = length > lead ? hit.pos - path / length * lead : trail.start;
+    TrailPoint first = trail.start;
+    float length = glm::distance(hit.pos, first.pos);
+    if (length > lead) {
+        float back = lead / length;
+        first.pos = glm::mix(hit.pos, first.pos, back);
+        first.time = glm::mix(hit.time, first.time, back);
+    }
+    first.speed = hit.speed;
 
-    store(i, {first, hit.speed});
+    store(i, first);
     moveTo(i, hit);
 }
 
 void Trails::moveTo(int i, TrailPoint point) {
     Trail& trail = trails[i];
-    if (trail.points == 0) {
+    if (!trail.tracing) {
         trail.tip = point;
         return;
     }
@@ -80,9 +94,13 @@ void Trails::moveTo(int i, TrailPoint point) {
 
 void Trails::finish(int i) {
     Trail& trail = trails[i];
-    if (trail.points == 0) return;
+    if (!trail.tracing) {
+        trail.points = 0;
+        return;
+    }
+    trail.tracing = false;
 
-    glm::vec2 sideways(trail.tip.pos.x - trail.start.x, trail.tip.pos.z - trail.start.z);
+    glm::vec2 sideways(trail.tip.pos.x - trail.start.pos.x, trail.tip.pos.z - trail.start.pos.z);
 
     if (glm::length(sideways) < 0.01f) trail.points = 0;
     else store(i, trail.tip);
@@ -92,7 +110,7 @@ void Trails::upload() {
     if (newPoints.empty()) return;
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     void* memory = glMapBufferRange(GL_ARRAY_BUFFER, 0, trails.size() * maxPoints * sizeof(TrailPoint),
-        GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+        GL_MAP_WRITE_BIT);
     if (!memory) return;
 
     TrailPoint* points = static_cast<TrailPoint*>(memory);
@@ -112,7 +130,7 @@ void Trails::draw() {
         if (trail.points == 0) continue;
         first.push_back(i * maxPoints);
         count.push_back(trail.points);
-        if (trail.tip.pos != trail.last.pos) {
+        if (trail.tracing && trail.tip.pos != trail.last.pos) {
             tips.push_back(trail.last);
             tips.push_back(trail.tip);
         }

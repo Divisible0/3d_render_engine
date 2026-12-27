@@ -8,19 +8,21 @@
 struct TrailPoint {
     glm::vec3 pos;
     float speed;
+    float time;
 };
 
 struct Trail {
-    glm::vec3 start;
+    TrailPoint start;
     TrailPoint last;
     TrailPoint tip;
     glm::vec3 direction = glm::vec3(0.0f);
     float speedChange = 0.0f;
     int points = 0;
+    bool tracing = false;
 };
 
 struct Trails {
-    static const int maxPoints = 512;
+    static const int maxPoints = 256;
     std::vector<Trail> trails;
 
     unsigned int VAO;
@@ -34,6 +36,7 @@ struct Trails {
     Trails(const Trails&) = delete;
     Trails& operator=(const Trails&) = delete;
 
+    void restart(int i, TrailPoint start);
     void begin(int i, float lead);
     void moveTo(int i, TrailPoint point);
     void finish(int i);

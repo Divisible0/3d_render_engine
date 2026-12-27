@@ -52,17 +52,19 @@ glm::vec3 Collider::surfaceVelocity(glm::vec3 point, float dt) const {
 
 ParticleSystem::ParticleSystem() {
 
-    const float spacing = 0.5f;
+    const float spacing = 0.25f;
     const float spacingY = 5.0f;
     const float halfWidth = 5.0f;
     const float halfDepth = 3.0f;
     std::vector<TrailPoint> starts;
-    for (float y = startHeight; y > 0.0f; y -= spacingY) {
+    for (float age = 0.0f; age < lifetime; age += spacingY / glm::length(airVelocity)) {
         for (float x = -halfWidth; x <= halfWidth; x += spacing) {
             for (float z = -halfDepth; z <= halfDepth; z += spacing) {
-                glm::vec3 pos(x, y, z);
-                starts.push_back({pos, glm::length(airVelocity)});
-                particles.push_back({pos, airVelocity, glm::vec4(1.0f)});
+                glm::vec3 start(x, startHeight, z);
+                glm::vec3 pos = start + airVelocity * age;
+                starts.push_back({pos, glm::length(airVelocity), time});
+                particles.push_back({pos, airVelocity, glm::vec4(1.0f), start, age});
+                if (pos.y <= 0.0f) particles.back().cutOff = true;
             }
         }
     }
@@ -88,8 +90,7 @@ void ParticleSystem::addObject(const Object& object) {
     colliders.push_back(Collider(object));
 
     for (Particle& p : particles) {
-        glm::vec3 top(p.pos.x, startHeight, p.pos.z);
-        if (colliders.back().findHit(top, p.pos).found) p.cutOff = true;
+        if (colliders.back().findHit(p.start, p.pos).found) p.cutOff = true;
     }
 }
 
@@ -132,7 +133,7 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
         glm::vec3 contact = surface + hit.normal * surfaceGap;
         if (!findHit(p.pos, contact).found) {
             p.pos = contact;
-            if (!only) trails->moveTo(i, {p.pos, glm::length(p.vel)});
+            if (!only) trails->moveTo(i, {p.pos, glm::length(p.vel), time});
         }
 
         move *= 1.0f - hit.time;
@@ -140,11 +141,29 @@ void ParticleSystem::moveParticle(int i, glm::vec3 from, glm::vec3 move, const C
     }
 }
 
+void ParticleSystem::restart(int i) {
+    Particle& p = particles[i];
+    if (!p.landed && !p.cutOff) trails->finish(i);
+
+    p.age -= lifetime;
+    p.pos = p.start + airVelocity * p.age;
+    p.vel = airVelocity;
+    p.landed = false;
+    p.cutOff = false;
+    trails->restart(i, {p.pos, glm::length(p.vel), time});
+}
+
 void ParticleSystem::update(float dt) { // This was done by Claude
+    time += dt;
     for (Collider& collider : colliders) collider.update();
 
     for (size_t i = 0; i < particles.size(); i++) {
         Particle& p = particles[i];
+        p.age += dt;
+        if (p.age >= lifetime) {
+            restart(i);
+            continue;
+        }
         if (p.landed || p.cutOff) continue;
 
         for (const Collider& collider : colliders) {
@@ -164,7 +183,7 @@ void ParticleSystem::update(float dt) { // This was done by Claude
         }
         p.cutOff = std::abs(p.pos.x) > cutoffX || std::abs(p.pos.z) > cutoffZ;
 
-        trails->moveTo(i, {p.pos, glm::length(p.vel)});
+        trails->moveTo(i, {p.pos, glm::length(p.vel), time});
         if (p.landed || p.cutOff) trails->finish(i);
     }
 }

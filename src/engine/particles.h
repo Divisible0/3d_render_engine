@@ -11,6 +11,8 @@ struct Particle {
     glm::vec3 pos;
     glm::vec3 vel;
     glm::vec4 color;
+    glm::vec3 start;
+    float age;
     bool landed = false;
     bool cutOff = false;
 };
@@ -35,13 +37,17 @@ struct ParticleSystem {
     std::vector<Particle> particles;
     std::unique_ptr<Trails> trails;
     std::vector<Collider> colliders;
+    float time = 0.0f;
     glm::vec3 acceleration = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 airVelocity = glm::vec3(0.0f, -10.0f, 0.0f);
     float airPull = 1.0f;
 
     bool showParticles = false;
     float startHeight = 60.0f;
+    float lifetime = 8.0f;
     float trailLead = 3.0f;
+    float trailFade = 1.0f;
+    float trailOpacity = 0.8f;
     float maxSpeed = 10.0f;
     float cutoffX = 10.0f;
     float cutoffZ = 10.0f;
@@ -61,5 +67,6 @@ struct ParticleSystem {
     void draw();
 
 private:
+    void restart(int i);
     void moveParticle(int i, glm::vec3 from, glm::vec3 move, const Collider* only, float dt);
 };

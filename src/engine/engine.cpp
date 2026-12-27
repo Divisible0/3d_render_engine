@@ -107,8 +107,8 @@ void Engine::run() {
         updateLight();
         draw();
         drawParticles();
-        drawTrails();
         drawGrid();
+        drawTrails();
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -189,7 +189,16 @@ void Engine::drawTrails() {
     glUniform3fv(glGetUniformLocation(trailShader, "colormap"), colormapSize, glm::value_ptr(colormap[0]));
     glUniform1i(glGetUniformLocation(trailShader, "colormapSize"), colormapSize);
     glUniform1f(glGetUniformLocation(trailShader, "maxSpeed"), particles->maxSpeed);
+    glUniform1f(glGetUniformLocation(trailShader, "currentTime"), particles->time);
+    glUniform1f(glGetUniformLocation(trailShader, "fadeTime"), particles->trailFade);
+    glUniform1f(glGetUniformLocation(trailShader, "opacity"), particles->trailOpacity);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
     particles->trails->draw();
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
 }
 
 void Engine::updateProjection(unsigned int program) {
