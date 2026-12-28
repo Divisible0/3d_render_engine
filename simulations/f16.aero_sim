@@ -1,0 +1,24 @@
+aero_sim 1
+
+# F-16C on its landing approach, nose up, air from the front
+# Units: meters, seconds and degrees
+
+model {
+    file     = "../assets/obj/f16/f16.obj"
+    position = (0, 6, 0)
+    rotation = (-24, 0, 0)   # around x, y and z
+    turning  = (0, 0, 0)     # degrees per second
+    scale    = 1             # meters per unit of the model file
+}
+
+air {
+    velocity     = (0, 0, -72)   # 260 km/h
+    acceleration = (0, 0, 0)
+    pull         = 28        # how quickly particles follow the air, per second
+}
+
+particles {
+    spacing      = 0.2       # between particles in a layer
+    layerSpacing = 2         # between layers
+    margin       = 1         # between the model and the edge of the air around it
+}

@@ -1,0 +1,24 @@
+aero_sim 1
+
+# ASK 21 gliding, nose slightly up, air from the front
+# Units: meters, seconds and degrees
+
+model {
+    file     = "../assets/obj/ask21/ask21.obj"
+    position = (0, 5, 0)
+    rotation = (-3, 0, 0)    # around x, y and z
+    turning  = (0, 0, 0)     # degrees per second
+    scale    = 1             # meters per unit of the model file
+}
+
+air {
+    velocity     = (0, 0, -25)   # 90 km/h
+    acceleration = (0, 0, 0)
+    pull         = 18        # how quickly particles follow the air, per second
+}
+
+particles {
+    spacing      = 0.1       # between particles in a layer
+    layerSpacing = 2         # between layers
+    margin       = 1         # between the model and the edge of the air around it
+}
