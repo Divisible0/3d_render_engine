@@ -33,8 +33,10 @@ struct Engine {
     unsigned int particleShader;
     unsigned int trailShader;
 
-    Engine(const Simulation& simulation);
+    Engine();
     ~Engine();
+
+    void load(const Simulation& simulation); // has to be called before run
 
     void addObject(std::unique_ptr<Object> object);
     void removeObject(Object* object);

@@ -4,7 +4,7 @@
 #include <string>
 #include <glm/glm.hpp>
 
-// Everything that depends on what is simulated, filled from a file in simulations/
+// Everything that depends on what is simulated, filled from an .aero_sim file
 // Units: meters, seconds and degrees
 
 struct ModelSettings {
@@ -33,4 +33,5 @@ struct Simulation {
     ParticleSettings particles;
 };
 
+// Throws std::runtime_error if something is wrong with the file
 Simulation loadSimulation(const std::string& path);

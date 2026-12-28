@@ -16,7 +16,7 @@ static std::unique_ptr<Object> createModel(const ModelSettings& settings) {
     return model;
 }
 
-Engine::Engine(const Simulation& simulation) {
+Engine::Engine() {
 
     if (!glfwInit()) {
         std::cout << "GLFW didn't start" << std::endl;
@@ -76,14 +76,6 @@ Engine::Engine(const Simulation& simulation) {
 
     grid = std::make_unique<Grid>();
 
-    // The model decides where the particles fly and what the camera shows
-    std::unique_ptr<Object> model = createModel(simulation.model);
-    Box reach = model->reach();
-    visible = reach.grown(cutoffMargin * reach.longestSide());
-    camera.frame(reach);
-    particles = std::make_unique<ParticleSystem>(simulation.air, simulation.particles, reach);
-    addObject(std::move(model));
-
 }
 
 Engine::~Engine() {
@@ -95,6 +87,22 @@ Engine::~Engine() {
     glDeleteProgram(particleShader);
     glDeleteProgram(trailShader);
     glfwTerminate(); 
+}
+
+// Replaces the current simulation, which stays if the model can't be loaded
+void Engine::load(const Simulation& simulation) {
+    std::unique_ptr<Object> model = createModel(simulation.model);
+
+    // The model decides where the particles fly and what the camera shows
+    Box reach = model->reach();
+    visible = reach.grown(cutoffMargin * reach.longestSide());
+    camera = Camera();
+    camera.frame(reach);
+
+    particles = std::make_unique<ParticleSystem>(simulation.air, simulation.particles, reach);
+    objects.clear();
+    addObject(std::move(model));
+    unsimulatedTime = 0.0f;
 }
 
 void Engine::addObject(std::unique_ptr<Object> object) {

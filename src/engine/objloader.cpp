@@ -1,19 +1,15 @@
 /* --- This was made by Claude --- */
 
 #include "engine/objloader.h"
-#include <cstdlib>
 #include <fstream>
-#include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_map>
 #include <glm/glm.hpp>
 
 static std::unordered_map<std::string, glm::vec3> loadMaterials(const std::string& path) {
-    std::ifstream file(ROOT_DIR + path);
-    if (!file) {
-        std::cout << "Could not open file: " << ROOT_DIR + path << std::endl;
-        exit(EXIT_FAILURE);
-    }
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("Could not open file: " + path);
 
     std::unordered_map<std::string, glm::vec3> materials;
     std::string name;
@@ -38,11 +34,8 @@ static std::unordered_map<std::string, glm::vec3> loadMaterials(const std::strin
 }
 
 std::vector<float> loadObject(const std::string& path) {
-    std::ifstream file(ROOT_DIR + path);
-    if (!file) {
-        std::cout << "Could not open file: " << ROOT_DIR + path << std::endl;
-        exit(EXIT_FAILURE);
-    }
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("Could not open file: " + path);
     std::string folder = path.substr(0, path.rfind('/') + 1);
 
     std::vector<glm::vec3> positions;
@@ -94,9 +87,6 @@ std::vector<float> loadObject(const std::string& path) {
         }
     }
 
-    if (vertices.empty()) {
-        std::cout << "No triangles in file: " << ROOT_DIR + path << std::endl;
-        exit(EXIT_FAILURE);
-    }
+    if (vertices.empty()) throw std::runtime_error("No triangles in file: " + path);
     return vertices;
 }

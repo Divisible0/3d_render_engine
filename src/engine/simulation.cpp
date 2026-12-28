@@ -1,41 +1,29 @@
 /* --- This was made by Claude --- */
 
 #include "engine/simulation.h"
-#include <cstdlib>
-#include <fstream>
-#include <iostream>
+#include "engine/config.h"
+#include <filesystem>
 #include <map>
-#include <sstream>
+#include <stdexcept>
 #include <variant>
 
 struct Setting {
-    std::variant<std::string*, float*, glm::vec3*> value;
+    std::variant<std::string*, float*, glm::vec3*> variable;
     bool required = false;
-    bool found = false;
+    std::string place = ""; // where it was set, empty if it wasn't
 };
 
-static void fail(const std::string& message) {
-    std::cout << message << std::endl;
-    exit(EXIT_FAILURE);
-}
-
-static std::string trim(const std::string& text) {
-    size_t first = text.find_first_not_of(" \t\r");
-    if (first == std::string::npos) return "";
-    return text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
-}
-
-// Fills the variable of a setting, false if the text doesn't fit
-static bool read(const std::string& text, Setting& setting) {
-    if (auto file = std::get_if<std::string*>(&setting.value)) {
-        **file = text;
-        return !text.empty();
-    }
-
-    std::istringstream stream(text);
-    if (auto number = std::get_if<float*>(&setting.value)) stream >> **number;
-    if (auto vector = std::get_if<glm::vec3*>(&setting.value)) stream >> (*vector)->x >> (*vector)->y >> (*vector)->z;
-    return stream && (stream >> std::ws).eof();
+// Fills the variable of a setting, throws if it needs another kind of value
+static void assign(const ConfigSetting& read, Setting& setting) {
+    std::visit([&](auto* variable) {
+        auto value = std::get_if<std::decay_t<decltype(*variable)>>(&read.value);
+        if (value) {
+            *variable = *value;
+            return;
+        }
+        const char* kinds[] = {"\"text\"", "a number", "(x, y, z)"}; // same order as in the variant
+        throw std::runtime_error(read.place + read.name + " has to be " + kinds[setting.variable.index()]);
+    }, setting.variable);
 }
 
 Simulation loadSimulation(const std::string& path) {
@@ -59,42 +47,31 @@ Simulation loadSimulation(const std::string& path) {
         {"particles.margin", {&particles.margin, true}},
     };
 
-    std::ifstream file(path);
-    if (!file) fail("Could not open file: " + path);
-
-    std::string section;
-    std::string line;
-    for (int number = 1; std::getline(file, line); number++) {
-        std::string place = path + ", line " + std::to_string(number) + ": ";
-        line = trim(line.substr(0, line.find('#')));
-        if (line.empty()) continue;
-
-        if (line.front() == '[' && line.back() == ']') {
-            section = trim(line.substr(1, line.size() - 2));
-            continue;
-        }
-
-        size_t equals = line.find('=');
-        if (equals == std::string::npos) fail(place + "expected \"name = value\"");
-
-        std::string name = section + "." + trim(line.substr(0, equals));
-        auto setting = settings.find(name);
-        if (setting == settings.end()) fail(place + "unknown setting " + name);
-        if (setting->second.found) fail(place + name + " is set twice");
-        if (!read(trim(line.substr(equals + 1)), setting->second)) fail(place + "wrong value for " + name);
-        setting->second.found = true;
+    for (const ConfigSetting& read : readConfig(path)) {
+        auto setting = settings.find(read.name);
+        if (setting == settings.end()) throw std::runtime_error(read.place + "unknown setting " + read.name);
+        if (!setting->second.place.empty()) throw std::runtime_error(read.place + read.name + " is set twice");
+        assign(read, setting->second);
+        setting->second.place = read.place;
     }
 
     for (const auto& [name, setting] : settings) {
-        if (setting.required && !setting.found) fail(path + ": " + name + " is missing");
+        if (setting.required && setting.place.empty()) throw std::runtime_error(path + ": " + name + " is missing");
     }
 
     // Values the simulation can't work with
-    if (model.scale <= 0.0f) fail(path + ": model.scale has to be above 0");
-    if (air.pull < 0.0f) fail(path + ": air.pull can't be below 0");
-    if (particles.spacing <= 0.0f) fail(path + ": particles.spacing has to be above 0");
-    if (particles.layerSpacing <= 0.0f) fail(path + ": particles.layerSpacing has to be above 0");
-    if (particles.margin < 0.0f) fail(path + ": particles.margin can't be below 0");
+    auto check = [&](bool valid, const std::string& name, const std::string& rule) {
+        if (!valid) throw std::runtime_error(settings.at(name).place + name + " " + rule);
+    };
+    check(!model.file.empty(), "model.file", "can't be empty");
+    check(model.scale > 0.0f, "model.scale", "has to be above 0");
+    check(air.pull >= 0.0f, "air.pull", "can't be below 0");
+    check(particles.spacing > 0.0f, "particles.spacing", "has to be above 0");
+    check(particles.layerSpacing > 0.0f, "particles.layerSpacing", "has to be above 0");
+    check(particles.margin >= 0.0f, "particles.margin", "can't be below 0");
+
+    // The model is searched from the folder of the simulation file, a full path stays as it is
+    model.file = (std::filesystem::path(path).parent_path() / model.file).lexically_normal().string();
 
     return simulation;
 }
